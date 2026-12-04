@@ -1,0 +1,1230 @@
+<title>Quadro de Frequência</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: barra fixa com abas; cada aba é uma folha de trabalho; cores de ocorrência inspiradas nas tintas de gráfica (magenta, ciano, amarelo) */
+:root{
+  --paper:#f3f5f8; --surface:#ffffff; --sunk:#e9edf2; --ink:#18202c; --muted:#5a6577; --line:#d9dfe7;
+  --accent:#2340b0; --accent-soft:#e3e8fb;
+  --falta:#c2185b; --atestado:#0a7fa3; --atraso:#a66a00; --ferias:#2b7d47; --banco:#5a48c0;
+  --falta-soft:#fbe3ec; --atestado-soft:#dff2f8; --atraso-soft:#fbefd6; --ferias-soft:#e1f2e6; --banco-soft:#ebe8fa;
+  --pos:#2b7d47; --neg:#c2185b; --warn:#a66a00;
+  --f-display:"Archivo","Segoe UI",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --r:8px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#10151d; --surface:#171e29; --sunk:#1e2734; --ink:#e7ecf3; --muted:#9aa6b8; --line:#2b3545;
+  --accent:#8ea4ff; --accent-soft:#232d4d;
+  --falta:#ff6fa3; --atestado:#4cc6ea; --atraso:#f0b44a; --ferias:#6ccf8d; --banco:#a99cff;
+  --falta-soft:#3a1b29; --atestado-soft:#14313c; --atraso-soft:#372a12; --ferias-soft:#17321f; --banco-soft:#272347;
+  --pos:#6ccf8d; --neg:#ff6fa3; --warn:#f0b44a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#10151d; --surface:#171e29; --sunk:#1e2734; --ink:#e7ecf3; --muted:#9aa6b8; --line:#2b3545;
+  --accent:#8ea4ff; --accent-soft:#232d4d;
+  --falta:#ff6fa3; --atestado:#4cc6ea; --atraso:#f0b44a; --ferias:#6ccf8d; --banco:#a99cff;
+  --falta-soft:#3a1b29; --atestado-soft:#14313c; --atraso-soft:#372a12; --ferias-soft:#17321f; --banco-soft:#272347;
+  --pos:#6ccf8d; --neg:#ff6fa3; --warn:#f0b44a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:10px}
+.brand{display:flex;flex-direction:column;min-width:0;margin-right:auto}
+.brand b{font-family:var(--f-display);font-weight:800;font-size:18px;letter-spacing:-.01em}
+.brand span{font-size:12px;color:var(--muted)}
+.today{font-family:var(--f-mono);font-size:12px;color:var(--muted);text-align:right}
+.today strong{display:block;color:var(--ink);font-size:13px;font-weight:500}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;width:100%;margin-bottom:-11px}
+nav.tabs button{font:600 13px var(--f-body);background:none;border:0;color:var(--muted);padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav.tabs button:hover{color:var(--ink)}
+main{padding-block:20px 60px;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:700}
+h3{font-size:14px;font-weight:700}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}
+.mono,.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.bar .grow{margin-right:auto}
+.monthpick{display:flex;align-items:center;gap:4px}
+.monthpick strong{font-family:var(--f-display);font-size:20px;min-width:190px;text-align:center;text-transform:capitalize}
+button,.btn{font:600 13px var(--f-body);border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+button.ghost{border-color:transparent;background:transparent}
+button.icon{padding:6px 10px}
+button.danger{color:var(--neg)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.cal-day:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{font:14px var(--f-body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:60px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.grid{display:grid;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:4px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--k,var(--accent))}
+.kpi .v{font-family:var(--f-display);font-size:30px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--muted)}
+.cols-2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+@media (max-width:900px){.cols-2{grid-template-columns:minmax(0,1fr)}}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--sunk);color:var(--ink);white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block}
+.t-falta{color:var(--falta);background:var(--falta-soft)}
+.t-atestado{color:var(--atestado);background:var(--atestado-soft)}
+.t-atraso{color:var(--atraso);background:var(--atraso-soft)}
+.t-ferias{color:var(--ferias);background:var(--ferias-soft)}
+.t-banco{color:var(--banco);background:var(--banco-soft)}
+.t-ajuste{color:var(--accent);background:var(--accent-soft)}
+.ajbox{display:grid;grid-template-columns:repeat(4,minmax(90px,1fr));gap:10px}
+@media (max-width:560px){.ajbox{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ajcalc{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 12px;border-radius:6px;background:var(--sunk);font-size:13px}
+.st-revisar{color:var(--warn);background:var(--atraso-soft)}
+.st-ok{color:var(--muted);background:var(--sunk)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.list{display:flex;flex-direction:column}
+.list .row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);min-width:0}
+.list .row:first-child{border-top:0}
+.list .row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+a.lnk,button.lnk{color:var(--ink);background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+a.lnk:hover,button.lnk:hover{text-decoration-color:var(--accent)}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;background:var(--sunk);position:sticky;top:0}
+td.r,th.r{text-align:right}
+tr:last-child td{border-bottom:0}
+.acts{position:sticky;right:0;background:var(--surface);box-shadow:-8px 0 8px -8px rgb(0 0 0 / .25)}
+th.acts{background:var(--sunk)}
+tbody tr:hover td.acts{background:var(--sunk)}
+.acts button{padding:4px 8px;font-size:12px}
+.acts .confirm{flex-wrap:wrap;justify-content:flex-end}
+tbody tr:hover td{background:var(--sunk)}
+.pos{color:var(--pos)} .neg{color:var(--neg)}
+/* calendário */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-h{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;padding:0 4px}
+.cal-day{background:var(--surface);border:1px solid var(--line);border-radius:6px;min-height:104px;padding:6px;display:flex;flex-direction:column;gap:4px;cursor:pointer;text-align:left;font:inherit;color:inherit;min-width:0}
+.cal-day:hover{border-color:var(--muted)}
+.cal-day.out{background:transparent;border-style:dashed;opacity:.45;cursor:default}
+.cal-day.we{background:var(--sunk)}
+.cal-day.hol{background:var(--sunk)}
+.cal-day.past .dn{color:var(--muted)}
+.cal-day.today{border:2px solid var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.cal-day.sel{outline:2px solid var(--ink);outline-offset:1px}
+.dn{display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-family:var(--f-mono);font-weight:500;font-size:13px}
+.dn em{font-style:normal;font-family:var(--f-body);font-size:10px;color:var(--accent);font-weight:600;text-transform:uppercase;letter-spacing:.05em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apt td.t{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:center;min-width:46px}
+.apt td.t.aj{color:var(--accent);font-weight:600}
+.apt tr.we td{background:var(--sunk);color:var(--muted)}
+.apt tr.inc td{background:var(--atraso-soft)}
+.apt tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+.apt .flag{font-size:11px;font-weight:600;color:var(--warn)}
+.cal-day.today .dn span{background:var(--accent);color:var(--surface);border-radius:4px;padding:0 5px}
+.cal-day .chips{display:flex;flex-wrap:wrap;gap:3px}
+.cal-day .chip{font-size:11px;padding:1px 6px;gap:3px}
+.hol-name{font-size:10.5px;color:var(--muted);line-height:1.2}
+@media (max-width:640px){.cal{gap:3px}.cal-day{min-height:62px;padding:4px}.cal-day .chip{padding:0 4px;font-size:10px}.cal-day .chip .tx,.cal-day .chip i{display:none}.hol-name,.dn em{display:none}}
+/* formulário */
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field.wide{grid-column:1/-1}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{cursor:pointer}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-weight:600;font-size:13px}
+.seg input:checked+span{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+.seg input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.hint{font-size:12px;color:var(--muted)}
+.banner{border-radius:var(--r);padding:10px 14px;font-size:13px;border:1px solid var(--line);background:var(--surface)}
+.banner.warn{background:var(--atraso-soft);border-color:transparent;color:var(--ink)}
+/* gaveta */
+.drawer-bg{position:fixed;inset:0;background:rgb(10 14 20 / .45);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--paper);z-index:21;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 18px) max(18px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 24px) 18px;display:flex;flex-direction:column;gap:14px;border-left:1px solid var(--line)}
+.toast button{margin-left:12px;background:transparent;color:var(--paper);border-color:var(--paper);padding:4px 10px}
+.chip.st-anulado{color:var(--muted);background:var(--sunk);text-decoration:line-through}
+tr.anulado td{color:var(--muted)}
+.toast{display:flex;align-items:center;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 20px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:8px;z-index:30;font-weight:500;max-width:calc(100% - 32px)}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.svgchart text{fill:var(--muted);font-family:var(--f-mono);font-size:10px}
+.svgchart .gl{stroke:var(--line)}
+.svgchart .tl{stroke:var(--accent);stroke-dasharray:3 3}
+.meter{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden;flex:0 0 90px}
+.meter b{display:block;height:100%}
+.confirm{display:inline-flex;gap:4px;align-items:center}
+@media (prefers-reduced-motion:no-preference){.cal-day,.kpi{transition:border-color .15s}}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><b>Quadro de Frequência</b><span>J M M da Silva Junior Impressos Gráficos · <b style="font:inherit;font-weight:600;color:var(--accent)">versão 7 (apuração até ontem)</b></span></div>
+    <div class="today" id="today"></div>
+    <nav class="tabs" role="tablist" id="tabs">
+      <button role="tab" data-tab="painel" aria-selected="true">Painel do mês</button>
+      <button role="tab" data-tab="calendario" aria-selected="false">Calendário</button>
+      <button role="tab" data-tab="lancamentos" aria-selected="false">Lançamentos</button>
+      <button role="tab" data-tab="apontamentos" aria-selected="false">Apontamentos</button>
+      <button role="tab" data-tab="banco" aria-selected="false">Banco de horas</button>
+      <button role="tab" data-tab="ferias" aria-selected="false">Férias</button>
+      <button role="tab" data-tab="funcionarios" aria-selected="false">Funcionários</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap" id="main">
+  <div class="empty">Carregando funcionários e lançamentos…</div>
+</main>
+<div id="overlay"></div>
+
+<script>
+(() => {
+'use strict';
+const TIPOS = {
+  falta:{nome:'Falta', plural:'Faltas'},
+  atestado:{nome:'Atestado', plural:'Atestados'},
+  atraso:{nome:'Atraso', plural:'Atrasos'},
+  ferias:{nome:'Férias', plural:'Férias'},
+  banco:{nome:'Banco de horas', plural:'Banco de horas'},
+  ajuste:{nome:'Ajuste de ponto', plural:'Ajustes de ponto'}
+};
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const DSEM = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+const S = {
+  funcs: new Map(), lans: new Map(), loadedF:false, loadedL:false, db:null, offline:false, canWrite:true,
+  tab: 'painel', ym: null, selDay: null,
+  filt: {tipo:'', func:'', status:'', busca:''}, fbusca:'', editId:null, drawer:null, confirmDel:null
+};
+try { const t = localStorage.getItem('qf-tab'); if (t) S.tab = t; } catch(e){}
+
+/* ---------- datas ---------- */
+const pad = n => String(n).padStart(2,'0');
+const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+const br = s => s ? s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4) : '';
+const brs = s => s ? s.slice(8,10)+'/'+s.slice(5,7) : '';
+const addDays = (s,n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d); };
+const diffDays = (a,b) => Math.round((parse(b)-parse(a))/864e5);
+const todayIso = () => iso(new Date());
+const ymOf = s => s.slice(0,7);
+const monthStart = ym => ym+'-01';
+const monthEnd = ym => { const [y,m] = ym.split('-').map(Number); return iso(new Date(y,m,0)); };
+const addMonths = (ym,n) => { const [y,m] = ym.split('-').map(Number); const d = new Date(y,m-1+n,1); return d.getFullYear()+'-'+pad(d.getMonth()+1); };
+const addYears = (s,n) => { const d = parse(s); d.setFullYear(d.getFullYear()+n); return iso(d); };
+S.ym = ymOf(todayIso());
+
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return iso(new Date(y,mo-1,da));}
+const holCache = {};
+function holidays(y){
+  if (holCache[y]) return holCache[y];
+  const h = {};
+  [['01-01','Confraternização'],['04-21','Tiradentes'],['05-01','Dia do Trabalho'],['09-07','Independência'],['10-12','N. Sra. Aparecida'],['11-02','Finados'],['11-15','Proclamação da República'],['11-20','Consciência Negra'],['12-25','Natal']].forEach(([d,n]) => h[y+'-'+d] = n);
+  const p = easter(y);
+  h[addDays(p,-48)] = 'Carnaval (facultativo)'; h[addDays(p,-47)] = 'Carnaval (facultativo)';
+  h[addDays(p,-2)] = 'Sexta-feira Santa'; h[addDays(p,60)] = 'Corpus Christi';
+  return holCache[y] = h;
+}
+const holName = s => holidays(+s.slice(0,4))[s];
+const isWeekend = s => { const w = parse(s).getDay(); return w === 0; };
+const isBizDay = s => { const w = parse(s).getDay(); return w !== 0 && w !== 6 && !holName(s); };
+
+/* ---------- formatos ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hm(min, sign){ const neg = min < 0; min = Math.abs(Math.round(min)); const s = Math.floor(min/60)+':'+pad(min%60); return (neg ? '−' : (sign && min ? '+' : '')) + s; }
+function parseHM(str){
+  str = String(str||'').trim().replace(',', '.');
+  if (!str) return NaN;
+  let neg = /^[-−]/.test(str); str = str.replace(/^[+\-−]/,'');
+  let v;
+  if (str.includes(':')) { const [h,m] = str.split(':'); v = (+h||0)*60 + (+m||0); }
+  else if (/h/i.test(str)) { const [h,m] = str.toLowerCase().split('h'); v = (+h||0)*60 + (+m||0); }
+  else v = Math.round(+str);
+  return neg ? -v : v;
+}
+const firstName = n => n.split(' ')[0];
+const chip = (t, txt) => `<span class="chip t-${t}"><i></i><span class="tx">${esc(txt ?? TIPOS[t].nome)}</span></span>`;
+
+/* ---------- consultas ---------- */
+const lansArr = () => [...S.lans.values()].filter(l => l.status !== 'descartado' && l.status !== 'anulado');
+const funcsArr = () => [...S.funcs.values()].sort((a,b) => a.nome.localeCompare(b.nome,'pt-BR'));
+const activeFuncs = () => funcsArr().filter(f => f.ativo !== false);
+function overlapDays(l, a, b){ const s = l.inicio > a ? l.inicio : a; const e = (l.fim||l.inicio) < b ? (l.fim||l.inicio) : b; return s > e ? 0 : diffDays(s,e)+1; }
+function lansInRange(a,b){ return lansArr().filter(l => l.inicio <= b && (l.fim||l.inicio) >= a); }
+function onDay(s){ return lansInRange(s,s); }
+/* banco de horas: o saldo de um dia com ajuste de ponto vem do ajuste, não do espelho */
+function ajusteDias(fid){ const s = new Set(); for (const l of lansArr()) if (l.tipo==='ajuste' && l.funcId===fid) s.add(l.inicio); return s; }
+function bancoMin(l, aj){
+  if (l.tipo === 'ajuste') return +l.minutos||0;
+  if (l.tipo !== 'banco') return 0;
+  if (!l.dias) return +l.minutos||0;
+  aj = aj || ajusteDias(l.funcId); let t = 0;
+  for (const [d,v] of Object.entries(l.dias)) if (!aj.has(d)) t += +v||0;
+  return t;
+}
+const isBancoMov = l => l.tipo==='banco' || l.tipo==='ajuste';
+function saldoBanco(fid, ate){ const aj = ajusteDias(fid); let t = 0; for (const l of lansArr()) if (isBancoMov(l) && l.funcId===fid && (!ate || l.inicio <= ate)) t += bancoMin(l, aj); return t; }
+function prevFor(fid, date){
+  const fl = [...S.lans.values()].find(l => l.funcId===fid && l.tipo==='falta' && l.inicio<=date && (l.fim||l.inicio)>=date && +l.minutos>0);
+  if (fl) return +fl.minutos;
+  const b = [...S.lans.values()].find(l => l.funcId===fid && l.tipo==='banco' && l.prev && l.prev[date] != null);
+  if (b) return +b.prev[date];
+  const f = S.funcs.get(fid); return (f && f.jornadaMin) || 528;
+}
+
+/* o dia corrente não é apurado: os totais vão só até ontem (os dados do ponto chegam às 7:35 do dia seguinte) */
+const dataRef = () => addDays(todayIso(), -1);
+function monthStats(ym){
+  const a = monthStart(ym), b0 = monthEnd(ym), b = b0 < dataRef() ? b0 : dataRef();
+  const ls = lansInRange(a,b);
+  const st = {falta:{dias:0,pessoas:new Set()}, atestado:{dias:0,pessoas:new Set()}, atraso:{qt:0,min:0,pessoas:new Set()}, ferias:{dias:0,pessoas:new Set()}, banco:{cred:0,deb:0}, revisar:0, porFunc:new Map()};
+  for (const l of ls){
+    const pf = st.porFunc.get(l.funcId) || {falta:0,atestado:0,atraso:0,atrasoMin:0,ferias:0,banco:0};
+    const d = overlapDays(l,a,b);
+    if (l.status === 'revisar') st.revisar++;
+    if (l.tipo === 'atraso'){ st.atraso.qt++; st.atraso.min += +l.minutos||0; st.atraso.pessoas.add(l.funcId); pf.atraso++; pf.atrasoMin += +l.minutos||0; }
+    else if (isBancoMov(l)){ const m = bancoMin(l); if (m>0) st.banco.cred += m; else st.banco.deb += m; pf.banco += m; if (l.tipo==='ajuste'){ st.ajustes = (st.ajustes||0)+1; } }
+    else { st[l.tipo].dias += d; st[l.tipo].pessoas.add(l.funcId); pf[l.tipo] += d; }
+    st.porFunc.set(l.funcId, pf);
+  }
+  return st;
+}
+
+/* ---------- regras de férias (CLT art. 130 e 134) ---------- */
+function feriasInfo(f){
+  const hoje = todayIso();
+  const adm = f.admissao; if (!adm) return null;
+  let k = 0; while (addYears(adm,k+1) <= hoje) k++;
+  const atualIni = addYears(adm,k), atualFim = addDays(addYears(adm,k+1),-1);
+  const fer = lansArr().filter(l => l.tipo==='ferias' && l.funcId===f.id);
+  const programadas = fer.filter(l => (l.fim||l.inicio) >= hoje).sort((x,y) => x.inicio.localeCompare(y.inicio));
+  const emFerias = fer.find(l => l.inicio <= hoje && (l.fim||l.inicio) >= hoje);
+  if (k === 0) return {k, atualIni, atualFim, status:'aquisicao', label:'Em aquisição', limite:null, gozados:0, saldo:0, programadas, emFerias};
+  const vencIni = addYears(adm,k);             // fim do último período aquisitivo completo
+  const limite = addDays(addYears(adm,k+1),-1); // fim do período concessivo
+  const gozados = fer.filter(l => l.inicio >= vencIni).reduce((s,l) => s + diffDays(l.inicio,l.fim||l.inicio)+1, 0);
+  const saldo = Math.max(0, 30 - gozados);
+  const faltam = diffDays(hoje, limite);
+  let status = 'aprogramar', label = 'A programar';
+  if (saldo === 0) { status = 'ok'; label = 'Concedidas'; }
+  else if (faltam <= 60) { status = 'urgente'; label = 'Conceder até ' + br(limite); }
+  return {k, atualIni, atualFim, vencIni, limite, gozados, saldo, faltam, status, label, programadas, emFerias};
+}
+
+/* ---------- persistência ---------- */
+let toastT;
+function toast(msg, undo){ clearTimeout(toastT); const o = document.getElementById('toastbox') || Object.assign(document.body.appendChild(document.createElement('div')),{id:'toastbox'}); o.innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undo && S.undo ? '<button data-act="undo">Desfazer</button>' : ''}</div>`; toastT = setTimeout(() => o.innerHTML = '', undo ? 9000 : 2600); }
+/* desfazer: guarda como cada registro estava antes da última ação */
+const clean = o => { if (!o) return null; const c = {...o}; delete c.id; return c; };
+function remember(label, ops){ ops = ops.filter(Boolean); if (ops.length) S.undo = {label, ops}; }
+async function dbSet(col, id, data){
+  const m = col === 'funcionarios' ? S.funcs : S.lans;
+  if (S.offline){ m.set(id, {...data, id}); if (!S.quiet) render(); return true; }
+  try { await S.db.collection(col).doc(id).set(data); return true; } catch(e){ toast(failMsg(e)); return false; }
+}
+async function dbDel(col, id){
+  const m = col === 'funcionarios' ? S.funcs : S.lans;
+  if (S.offline){ m.delete(id); if (!S.quiet) render(); return true; }
+  try { await S.db.collection(col).doc(id).delete(); return true; } catch(e){ toast(failMsg(e)); return false; }
+}
+async function undoLast(){
+  const u = S.undo; if (!u) return; S.undo = null;
+  document.getElementById('toastbox').innerHTML = '';
+  S.quiet = true; let ok = true;
+  try { for (const op of [...u.ops].reverse()){ ok = op.before ? await dbSet(op.col, op.id, op.before) : await dbDel(op.col, op.id); if (!ok) break; } }
+  finally { S.quiet = false; }
+  if (S.drawer && S.drawer.kind === 'import') S.drawer = null;
+  S.editId = null; S.confirmDel = null; S.confirmAnul = null; render();
+  toast(ok ? 'Desfeito: ' + u.label : 'Não foi possível desfazer tudo. Tente de novo.');
+}
+function failMsg(e){ return (e && e.code === 'not_granted') ? 'Você não tem permissão para alterar os dados.' : 'Não foi possível salvar. Tente de novo.'; }
+async function saveLan(id, data){
+  if (S.offline){ const nid = id || ('l'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)); S.lans.set(nid, {...data, id:nid}); if (!S.quiet) render(); return nid; }
+  try {
+    if (id){ await S.db.collection('lancamentos').doc(id).set(data); return id; }
+    const ref = await S.db.collection('lancamentos').add(data); return ref.id;
+  } catch(e){ toast(failMsg(e)); return false; }
+}
+async function patchLan(id, patch){
+  if (S.offline){ S.lans.set(id, {...S.lans.get(id), ...patch}); render(); return true; }
+  try { await S.db.collection('lancamentos').doc(id).update(patch); return true; } catch(e){ toast(failMsg(e)); return false; }
+}
+async function delLan(id){
+  const cur = S.lans.get(id);
+  if (cur && cur.origem === 'ponto') return patchLan(id, {status:'descartado'}); // não volta numa nova importação
+  if (S.offline){ S.lans.delete(id); render(); return true; }
+  try { await S.db.collection('lancamentos').doc(id).delete(); return true; } catch(e){ toast(failMsg(e)); return false; }
+}
+async function saveFunc(id, data){
+  if (S.offline){ S.funcs.set(id, {...data, id}); if (!S.quiet) render(); return true; }
+  try { await S.db.collection('funcionarios').doc(id).set(data); return true; } catch(e){ toast(failMsg(e)); return false; }
+}
+
+/* ---------- render ---------- */
+const $main = document.getElementById('main');
+function setTab(t){ S.tab = t; try{localStorage.setItem('qf-tab',t);}catch(e){} document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab===t))); render(); }
+document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) setTab(b.dataset.tab); });
+
+function renderToday(){
+  const d = new Date();
+  const s = d.toLocaleDateString('pt-BR',{weekday:'long', day:'2-digit', month:'long', year:'numeric'});
+  const n = activeFuncs().length;
+  const fora = new Set(onDay(todayIso()).filter(l => ['falta','atestado','ferias'].includes(l.tipo)).map(l => l.funcId)).size;
+  document.getElementById('today').innerHTML = `<strong>${esc(s)}</strong>Dados apurados até ${br(dataRef())} · atualiza às 7:35`;
+}
+
+function monthBar(extra=''){
+  const [y,m] = S.ym.split('-').map(Number);
+  const isCur = S.ym === ymOf(todayIso());
+  return `<div class="bar">
+    <div class="monthpick grow">
+      <button class="icon" data-act="mes" data-n="-1" aria-label="Mês anterior">‹</button>
+      <strong>${MESES[m-1]} ${y}</strong>
+      <button class="icon" data-act="mes" data-n="1" aria-label="Próximo mês">›</button>
+      ${isCur ? '' : '<button class="ghost" data-act="mes" data-n="0">Voltar para hoje</button>'}
+    </div>${extra}
+  </div>`;
+}
+
+function banners(){
+  let h = '';
+  if (S.offline) h += `<div class="banner warn">Não foi possível conectar ao banco de dados. Você pode navegar, mas as alterações não serão salvas.</div>`;
+  else if (!S.canWrite) h += `<div class="banner">Você está vendo em modo leitura. Peça acesso de edição para lançar ocorrências.</div>`;
+  return h;
+}
+
+function render(){
+  renderToday();
+  if (!(S.loadedF && S.loadedL)) return;
+  const fn = {painel:rPainel, calendario:rCal, lancamentos:rLanc, apontamentos:rApont, banco:rBanco, ferias:rFerias, funcionarios:rFuncs}[S.tab] || rPainel;
+  const focusId = document.activeElement && document.activeElement.id;
+  const sel = focusId && document.activeElement.selectionStart;
+  $main.innerHTML = banners() + fn();
+  if (focusId){ const el = document.getElementById(focusId); if (el){ el.focus(); try{ if (sel!=null) el.setSelectionRange(sel,sel); }catch(e){} } }
+  rDrawer();
+}
+
+/* ---- Painel ---- */
+function rPainel(){
+  const st = monthStats(S.ym);
+  const a = monthStart(S.ym), b = monthEnd(S.ym), hoje = todayIso();
+  const ref = dataRef(); const ate = ref < b ? ref : b;
+  const funcs = activeFuncs();
+  let diasUteis = 0; for (let d = a; d <= ate; d = addDays(d,1)) if (isBizDay(d)) diasUteis++;
+  const ausAte = ate < a ? addDays(a,-1) : ate;
+  const ausDias = (() => { let t = 0; if (ausAte < a) return 0; for (const l of lansInRange(a,ausAte)) if (l.tipo==='falta'||l.tipo==='atestado'){ for (let d = l.inicio < a ? a : l.inicio; d <= ((l.fim||l.inicio) < ausAte ? (l.fim||l.inicio) : ausAte); d = addDays(d,1)) if (isBizDay(d)) t++; } return t; })();
+  const absent = diasUteis && funcs.length ? (ausDias / (diasUteis * funcs.length) * 100) : 0;
+  const saldoTotal = funcs.reduce((s,f) => s + saldoBanco(f.id), 0);
+
+  const kpi = (k, label, v, s) => `<div class="kpi" style="--k:var(--${k})"><span class="label">${label}</span><span class="v">${v}</span><span class="s">${s}</span></div>`;
+  const kp = `<div class="kpis">
+    ${kpi('falta','Faltas', st.falta.dias, `${st.falta.pessoas.size} funcionário(s) no mês`)}
+    ${kpi('atestado','Atestados', st.atestado.dias, `dias, ${st.atestado.pessoas.size} funcionário(s)`)}
+    ${kpi('atraso','Atrasos', st.atraso.qt, `${hm(st.atraso.min)} h somadas, ${st.atraso.pessoas.size} pessoa(s)`)}
+    ${kpi('ferias','Férias', st.ferias.pessoas.size, `funcionário(s) com férias no mês`)}
+    ${kpi('banco','Saldo banco de horas', hm(saldoTotal,true), `soma de todos os funcionários`)}
+    ${kpi('accent','Absenteísmo', absent.toFixed(1).replace('.',',')+'%', `faltas + atestados ÷ dias úteis até ${brs(ausAte < a ? a : ausAte)}`)}
+  </div>`;
+
+  // hoje
+  const hojeL = S.ym === ymOf(ref) ? onDay(ref).filter(l => l.tipo !== 'banco') : [];
+  const hojeH = S.ym === ymOf(ref) ? `<div class="panel"><div class="bar"><h3 class="grow">Ontem, ${br(ref)} · último dia apurado${holName(ref) ? ' · '+esc(holName(ref)) : ''}</h3><button data-act="novo" data-dia="${ref}">Lançar ocorrência</button></div>
+    <div class="list" style="margin-top:8px">${hojeL.length ? hojeL.map(l => lanRow(l)).join('') : '<div class="muted" style="padding:8px 0">Nenhuma ausência ou atraso em ' + br(ref) + '.</div>'}</div></div>` : '';
+
+  // gráfico por dia
+  const nd = +b.slice(8);
+  const series = ['falta','atestado','ferias','atraso'];
+  const per = []; let maxv = 1;
+  for (let i=1;i<=nd;i++){ const d = S.ym+'-'+pad(i); const c = {}; series.forEach(t => c[t] = 0); onDay(d).forEach(l => { if (c[l.tipo] != null) c[l.tipo]++; }); const tot = series.reduce((s,t)=>s+c[t],0); maxv = Math.max(maxv,tot); per.push({d,c,tot}); }
+  const W = 720, H = 200, pl = 28, pb = 22, pt = 8, bw = (W-pl-4)/nd;
+  const step = maxv <= 5 ? 1 : Math.ceil(maxv/4);
+  const top = Math.ceil(maxv/step)*step;
+  const y = v => pt + (H-pt-pb) * (1 - v/top);
+  let svg = `<svg class="svgchart" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ocorrências por dia do mês">`;
+  for (let v = 0; v <= top; v += step) svg += `<line class="gl" x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl-6}" y="${y(v)+3}" text-anchor="end">${v}</text>`;
+  per.forEach((p,i) => {
+    const x = pl + i*bw + 1.5; let acc = 0;
+    if (p.d === hoje) svg += `<line class="tl" x1="${x+bw/2-1.5}" x2="${x+bw/2-1.5}" y1="${pt}" y2="${H-pb}"/>`;
+    series.forEach(t => { const v = p.c[t]; if (!v) return; svg += `<rect x="${x}" width="${Math.max(1,bw-3)}" y="${y(acc+v)}" height="${y(acc)-y(acc+v)}" fill="var(--${t})"><title>${brs(p.d)}: ${v} ${TIPOS[t].nome.toLowerCase()}</title></rect>`; acc += v; });
+    const w = parse(p.d).getDay();
+    if (i===0 || (i+1)%5===0 || p.d===hoje) svg += `<text x="${x+(bw-3)/2}" y="${H-6}" text-anchor="middle" style="${p.d===hoje?'fill:var(--accent);font-weight:600':''}">${i+1}</text>`;
+    else if (w===0) svg += `<text x="${x+(bw-3)/2}" y="${H-6}" text-anchor="middle" opacity=".5">·</text>`;
+  });
+  svg += `</svg>`;
+  const chart = `<div class="panel"><div class="bar"><h3 class="grow">Ocorrências por dia</h3><div class="legend">${series.map(t=>`<span><i style="background:var(--${t})"></i>${TIPOS[t].plural}</span>`).join('')}</div></div><div style="margin-top:10px">${svg}</div><div class="hint">Número de funcionários com cada ocorrência em cada dia. A linha tracejada marca hoje.</div></div>`;
+
+  // ranking
+  const rank = [...st.porFunc.entries()].map(([id,p]) => ({f:S.funcs.get(id), p, score: p.falta*3 + p.atestado + p.atraso})).filter(r => r.f && r.score>0).sort((a,b) => b.score-a.score).slice(0,8);
+  const rankH = `<div class="panel"><h3>Quem mais teve ocorrências</h3><div class="list" style="margin-top:6px">${rank.length ? rank.map(r => `<div class="row"><button class="lnk nm" data-act="func" data-id="${r.f.id}">${esc(r.f.nome)}</button>${r.p.falta?chip('falta',r.p.falta+'F'):''}${r.p.atestado?chip('atestado',r.p.atestado+'A'):''}${r.p.atraso?chip('atraso',r.p.atraso+'×'):''}</div>`).join('') : '<div class="muted">Sem ocorrências neste mês.</div>'}</div><div class="hint" style="margin-top:6px">F = dias de falta · A = dias de atestado · × = atrasos</div></div>`;
+
+  // banco
+  const bancos = funcs.map(f => ({f, s:saldoBanco(f.id)})).filter(x => x.s);
+  const maxAbs = Math.max(1,...bancos.map(x => Math.abs(x.s)));
+  const brow = x => `<div class="row"><button class="lnk nm" data-act="func" data-id="${x.f.id}">${esc(x.f.nome)}</button><span class="meter"><b style="width:${Math.abs(x.s)/maxAbs*100}%;background:var(--${x.s>0?'pos':'neg'})"></b></span><span class="num ${x.s>0?'pos':'neg'}" style="min-width:60px;text-align:right">${hm(x.s,true)}</span></div>`;
+  const cred = bancos.filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,5), deb = bancos.filter(x=>x.s<0).sort((a,b)=>a.s-b.s).slice(0,5);
+  const bancoH = `<div class="panel"><div class="bar"><h3 class="grow">Banco de horas</h3><button class="ghost" data-tab-go="banco">Ver todos</button></div>
+    <div class="label" style="margin-top:8px">Maiores créditos</div><div class="list">${cred.map(brow).join('') || '<div class="muted">—</div>'}</div>
+    <div class="label" style="margin-top:12px">Maiores débitos</div><div class="list">${deb.map(brow).join('') || '<div class="muted">—</div>'}</div></div>`;
+
+  // férias próximas
+  const prox = lansArr().filter(l => l.tipo==='ferias' && (l.fim||l.inicio) >= hoje).sort((a,b)=>a.inicio.localeCompare(b.inicio)).slice(0,6);
+  const urg = funcs.map(f => ({f, i:feriasInfo(f)})).filter(x => x.i && x.i.status==='urgente');
+  const ferH = `<div class="panel"><div class="bar"><h3 class="grow">Férias</h3><button class="ghost" data-tab-go="ferias">Controle de férias</button></div>
+    <div class="list" style="margin-top:6px">${prox.length ? prox.map(l => lanRow(l)).join('') : '<div class="muted" style="padding:6px 0">Nenhuma férias programada.</div>'}</div>
+    ${urg.length ? `<div class="hint" style="margin-top:8px;color:var(--warn)">${urg.length} funcionário(s) com prazo de concessão vencendo em até 60 dias.</div>` : ''}</div>`;
+
+  const rev = st.revisar ? `<div class="banner warn bar"><span class="grow"><b>${st.revisar} lançamento(s) a revisar</b> neste mês, importados do espelho de ponto. Confirme, justifique com atestado ou exclua.</span><button data-act="ver-revisar">Revisar agora</button></div>` : '';
+
+  const m = S.meta;
+  const auto = m && m.importadoEm ? `<div class="hint">Última atualização pelo espelho de ponto: <b>${new Date(m.importadoEm).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</b> · ${m.fonte==='rotina diária' ? 'automática (rotina diária)' : 'importação manual'}${m.apuradoAte ? ' · apurado até '+br(m.apuradoAte) : m.periodo ? ' · período '+br(m.periodo.ini)+' a '+br(m.periodo.fim) : ''}${m.arquivo ? ' · '+esc(m.arquivo) : ''}${m.ultimoResumo ? ` · ${m.ultimoResumo.faltas} falta(s), ${m.ultimoResumo.atrasos} atraso(s) e ${m.ultimoResumo.novos} funcionário(s) novos` : ''}</div>` : '';
+  const inc = contarIncompletos(S.ym);
+  const incH = inc ? `<div class="banner warn bar"><span class="grow"><b>${inc} dia(s) com batida faltando</b> neste mês (número ímpar de marcações). Confira na aba Apontamentos e use Ajustar para informar o horário certo.</span><button data-tab-go="apontamentos">Ver apontamentos</button></div>` : '';
+  return monthBar(relBtn() + importBtn()) + auto + rev + incH + kp + hojeH + `<div class="cols-2">${chart}${rankH}</div><div class="cols-2">${bancoH}${ferH}</div>`;
+}
+
+function lanRow(l, opts={}){
+  const f = S.funcs.get(l.funcId);
+  const per = l.tipo==='atraso' ? hm(l.minutos)+' h' : l.tipo==='banco' ? hm(bancoMin(l),true)+' h' : l.tipo==='ajuste' ? brs(l.inicio)+' · '+(l.marcacoes||[]).join(' ') : (l.fim && l.fim !== l.inicio ? brs(l.inicio)+'–'+brs(l.fim) : brs(l.inicio));
+  return `<div class="row">${chip(l.tipo)}<button class="lnk nm" data-act="func" data-id="${l.funcId}">${esc(f ? f.nome : '(removido)')}</button>${l.status==='revisar'?'<span class="chip st-revisar">a revisar</span>':''}<span class="num muted">${per}</span><button class="ghost icon" data-act="edit" data-id="${l.id}" aria-label="Editar">Editar</button></div>`;
+}
+
+/* ---- Calendário ---- */
+function rCal(){
+  const a = monthStart(S.ym), b = monthEnd(S.ym), hoje = todayIso();
+  const first = parse(a).getDay();
+  let cells = DSEM.map(d => `<div class="cal-h">${d}</div>`).join('');
+  for (let i=0;i<first;i++) cells += `<div class="cal-day out" aria-hidden="true"></div>`;
+  const types = ['falta','atestado','atraso','ferias'];
+  for (let d = a; d <= b; d = addDays(d,1)){
+    const ls = onDay(d); const c = {}; ls.forEach(l => c[l.tipo] = (c[l.tipo]||0)+1);
+    const hn = holName(d), w = parse(d).getDay();
+    const cls = ['cal-day', w===0||w===6?'we':'', hn?'hol':'', d<hoje?'past':'', d===hoje?'today':'', S.selDay===d?'sel':''].join(' ');
+    cells += `<button class="${cls}" data-act="dia" data-dia="${d}" aria-label="${br(d)}${hn?', '+hn:''}, ${ls.length} lançamento(s)">
+      <span class="dn"><span>${+d.slice(8)}</span>${d===hoje?'<em>hoje</em>':''}</span>
+      ${hn ? `<span class="hol-name">${esc(hn)}</span>` : ''}
+      <span class="chips">${types.filter(t=>c[t]).map(t => `<span class="chip t-${t}" title="${c[t]} ${TIPOS[t].nome.toLowerCase()}"><i></i>${c[t]}<span class="tx"> ${t==='ferias'?'fér.':TIPOS[t].nome.slice(0,4).toLowerCase()+'.'}</span></span>`).join('')}</span>
+    </button>`;
+  }
+  const sel = S.selDay && ymOf(S.selDay)===S.ym ? S.selDay : (S.ym===ymOf(hoje) ? hoje : a);
+  const ls = onDay(sel);
+  const funcs = activeFuncs();
+  const fora = new Set(ls.filter(l => ['falta','atestado','ferias'].includes(l.tipo)).map(l=>l.funcId));
+  const side = `<div class="panel"><div class="bar"><div class="grow"><span class="label">${DSEM[parse(sel).getDay()]}${holName(sel)?' · '+esc(holName(sel)):''}</span><h2>${br(sel)}</h2></div><button class="primary" data-act="novo" data-dia="${sel}">Lançar</button></div>
+    <div class="hint" style="margin-top:4px">${funcs.length - fora.size} de ${funcs.length} funcionários disponíveis</div>
+    <div class="list" style="margin-top:8px">${ls.length ? ls.map(l => lanRow(l)).join('') : '<div class="muted" style="padding:8px 0">Nada lançado neste dia.</div>'}</div></div>`;
+  return monthBar(`<div class="legend">${types.map(t=>`<span><i style="background:var(--${t})"></i>${TIPOS[t].plural}</span>`).join('')}<span><i style="background:var(--sunk);border:1px solid var(--line)"></i>Fim de semana / feriado</span></div>`) +
+    `<div class="cols-2"><div class="cal">${cells}</div>${side}</div>`;
+}
+
+/* ---- Lançamentos ---- */
+function lanForm(){
+  const e = S.editId ? S.lans.get(S.editId) : null;
+  const v = S.draft || e || {tipo:'falta', inicio:todayIso(), fim:todayIso(), funcId:'', minutos:'', obs:''};
+  const tipo = v.tipo;
+  const opts = activeFuncs().map(f => `<option value="${f.id}" ${f.id===v.funcId?'selected':''}>${esc(f.nome)}</option>`).join('');
+  const needRange = ['falta','atestado','ferias'].includes(tipo);
+  const needMin = ['atraso','banco'].includes(tipo);
+  const isAj = tipo === 'ajuste';
+  const mk = v.marcacoes || [];
+  const prevVal = v.previsto != null && v.previsto !== '' ? hm(v.previsto) : (v.funcId ? hm(prevFor(v.funcId, v.inicio)) : '');
+  const MOTIVOS = ['Esqueceu de bater o ponto','Relógio de ponto com defeito','Trabalho externo','Horário de entrada corrigido','Outro'];
+  const minVal = v.minutos === '' || v.minutos == null ? '' : hm(Math.abs(v.minutos));
+  const sinal = (+v.minutos||0) < 0 ? '-' : '+';
+  return `<form class="panel" id="lanform" style="display:flex;flex-direction:column;gap:14px">
+    <div class="bar"><h3 class="grow">${e ? 'Editar lançamento' : 'Novo lançamento'}</h3>${e ? '<button type="button" class="ghost" data-act="cancel-edit">Cancelar edição</button>' : ''}</div>
+    <div class="seg" role="radiogroup" aria-label="Tipo">${Object.keys(TIPOS).map(t => `<label class="t-${t}" style="background:none"><input type="radio" name="tipo" id="tipo-${t}" value="${t}" ${t===tipo?'checked':''}><span>${TIPOS[t].nome}</span></label>`).join('')}</div>
+    <div class="form">
+      <div class="field" style="grid-column:span 2"><label class="label" for="f-func">Funcionário</label><select id="f-func" name="funcId" required><option value="">Selecione…</option>${opts}</select></div>
+      <div class="field"><label class="label" for="f-ini">${needRange ? 'Início' : 'Data'}</label><input type="date" id="f-ini" name="inicio" value="${v.inicio}" required></div>
+      ${needRange ? `<div class="field"><label class="label" for="f-fim">Fim</label><input type="date" id="f-fim" name="fim" value="${v.fim||v.inicio}" required></div>` : ''}
+      ${needMin ? `${tipo==='banco' ? `<div class="field"><label class="label" for="f-sinal">Movimento</label><select id="f-sinal" name="sinal"><option value="+" ${sinal==='+'?'selected':''}>Crédito (hora extra)</option><option value="-" ${sinal==='-'?'selected':''}>Débito (folga / compensação)</option></select></div>` : ''}
+        <div class="field"><label class="label" for="f-min">${tipo==='atraso' ? 'Tempo de atraso (h:mm)' : 'Horas (h:mm)'}</label><input id="f-min" name="minutos" inputmode="numeric" placeholder="0:30" value="${esc(minVal)}" required></div>` : ''}
+      ${isAj ? `<div class="field wide"><span class="label">Horários corretos do dia</span><div class="ajbox">
+          ${[['aj-e1','Entrada 1'],['aj-s1','Saída 1'],['aj-e2','Entrada 2'],['aj-s2','Saída 2']].map(([id,lb],i) => `<div class="field"><label class="hint" for="${id}">${lb}</label><input type="time" id="${id}" name="${id}" value="${esc(mk[i]||'')}" ${i<2?'required':''}></div>`).join('')}
+        </div></div>
+        <div class="field"><label class="label" for="aj-prev">Jornada prevista do dia (h:mm)</label><input id="aj-prev" name="previsto" inputmode="numeric" value="${esc(prevVal)}" required></div>
+        <div class="field" style="grid-column:span 2"><label class="label" for="aj-mot">Motivo do ajuste</label><select id="aj-mot" name="motivoAjuste">${MOTIVOS.map(m => `<option ${m===(v.motivoAjuste||MOTIVOS[0])?'selected':''}>${m}</option>`).join('')}</select></div>
+        <div class="field wide"><div class="ajcalc" id="aj-calc"></div></div>` : ''}
+      <div class="field wide"><label class="label" for="f-obs">${tipo==='atestado' ? 'Observação (médico, CID, nº do atestado)' : 'Observação'}</label><input id="f-obs" name="obs" value="${esc(v.obs||'')}" placeholder="${tipo==='ferias'?'Ex.: período aquisitivo 2025/2026':tipo==='falta'?'Ex.: sem justificativa':''}"></div>
+    </div>
+    ${needRange ? `<div class="hint" id="f-dias"></div>` : ''}
+    <div class="bar"><button class="primary" type="submit" ${S.canWrite?'':'disabled'}>${e ? 'Salvar alterações' : 'Lançar'}</button>${e && e.status==='revisar' ? '<span class="hint">Ao salvar, o lançamento fica confirmado.</span>' : ''}</div>
+  </form>`;
+}
+function rLanc(){
+  const fl = S.filt;
+  const base = fl.status === 'anulado' ? [...S.lans.values()] : lansArr();
+  let ls = base.filter(l => ymOf(l.inicio) <= S.ym && ymOf(l.fim||l.inicio) >= S.ym);
+  if (fl.tipo) ls = ls.filter(l => l.tipo===fl.tipo);
+  if (fl.status) ls = ls.filter(l => (l.status||'ok')===fl.status);
+  if (fl.func) ls = ls.filter(l => l.funcId===fl.func);
+  if (fl.busca){ const q = fl.busca.toLowerCase(); ls = ls.filter(l => (S.funcs.get(l.funcId)?.nome||'').toLowerCase().includes(q) || (l.obs||'').toLowerCase().includes(q)); }
+  ls.sort((a,b) => b.inicio.localeCompare(a.inicio) || (S.funcs.get(a.funcId)?.nome||'').localeCompare(S.funcs.get(b.funcId)?.nome||''));
+  const rows = ls.map(l => {
+    const f = S.funcs.get(l.funcId);
+    const bm = bancoMin(l);
+    const qt = l.tipo==='atraso' ? hm(l.minutos)+' h' : l.tipo==='ajuste' ? `<span title="trabalhado ${hm(l.trabalhado||0)} − previsto ${hm(l.previsto||0)}">${esc((l.marcacoes||[]).join(' '))}<br><span class="${bm>0?'pos':bm<0?'neg':'muted'}">${hm(bm,true)} h</span></span>` : l.tipo==='banco' ? `<span class="${bm>0?'pos':'neg'}">${hm(bm,true)} h</span>` : (diffDays(l.inicio,l.fim||l.inicio)+1)+' dia(s)';
+    const cd = S.confirmDel===l.id;
+    const trc = l.status==='anulado' ? ' class="anulado"' : '';
+    return `<tr${trc}><td>${chip(l.tipo)}</td><td><button class="lnk" data-act="func" data-id="${l.funcId}">${esc(f?f.nome:'(removido)')}</button></td>
+      <td class="num">${br(l.inicio)}${l.fim && l.fim!==l.inicio ? ' a '+br(l.fim) : ''}</td><td class="num r">${qt}</td>
+      <td style="white-space:normal;min-width:160px;max-width:240px">${esc(l.obs||'')}</td>
+      <td>${l.status==='anulado' ? `<span class="chip st-anulado">anulado</span><div class="hint" style="white-space:normal">${esc(l.anuladoMotivo||'sem motivo')} · ${br((l.anuladoEm||'').slice(0,10))}</div>` : l.status==='revisar' ? '<span class="chip st-revisar">a revisar</span>' : '<span class="chip st-ok">confirmado</span>'}</td>
+      <td class="r acts">${l.status==='anulado' ? `<button data-act="reativar" data-id="${l.id}">Reativar</button>` : S.confirmAnul===l.id ? `<span class="confirm"><input id="anul-motivo" placeholder="Motivo (ex.: lançado por engano)" style="width:220px"><button class="danger" data-act="anul-yes" data-id="${l.id}">Anular</button><button data-act="anul-no">Voltar</button></span>` : cd ? `<span class="confirm"><span class="hint">Excluir?</span><button class="danger" data-act="del-yes" data-id="${l.id}">Excluir</button><button data-act="del-no">Não</button></span>` :
+        `${l.status==='revisar' ? `<button data-act="ok" data-id="${l.id}">Confirmar</button> ` : ''}${['falta','atraso'].includes(l.tipo) ? `<button data-act="ajustar" data-id="${l.id}" title="Informar os horários corretos do dia">Ajustar horário</button> ` : ''}${l.tipo==='falta' ? `<button data-act="to-atestado" data-id="${l.id}" title="A falta foi justificada com atestado">Virou atestado</button> ` : ''}<button data-act="edit" data-id="${l.id}">Editar</button> <button data-act="anul" data-id="${l.id}" title="Tira o apontamento das contas e guarda no histórico">Anular</button> <button class="ghost danger" data-act="del" data-id="${l.id}" aria-label="Excluir">Excluir</button>`}</td></tr>`;
+  }).join('');
+  const nRev = ls.filter(l => l.status==='revisar').length;
+  const filtros = `<div class="form" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <div class="field"><label class="label" for="q-busca">Buscar</label><input id="q-busca" data-filt="busca" value="${esc(fl.busca)}" placeholder="Nome ou observação"></div>
+    <div class="field"><label class="label" for="q-tipo">Tipo</label><select id="q-tipo" data-filt="tipo"><option value="">Todos</option>${Object.keys(TIPOS).map(t=>`<option value="${t}" ${fl.tipo===t?'selected':''}>${TIPOS[t].nome}</option>`).join('')}</select></div>
+    <div class="field"><label class="label" for="q-func">Funcionário</label><select id="q-func" data-filt="func"><option value="">Todos</option>${activeFuncs().map(f=>`<option value="${f.id}" ${fl.func===f.id?'selected':''}>${esc(f.nome)}</option>`).join('')}</select></div>
+    <div class="field"><label class="label" for="q-status">Situação</label><select id="q-status" data-filt="status"><option value="">Todas</option><option value="revisar" ${fl.status==='revisar'?'selected':''}>A revisar</option><option value="ok" ${fl.status==='ok'?'selected':''}>Confirmado</option><option value="anulado" ${fl.status==='anulado'?'selected':''}>Anulados</option></select></div>
+  </div>`;
+  return monthBar() + lanForm() + `<div class="panel" style="display:flex;flex-direction:column;gap:12px"><div class="bar"><h3 class="grow">${ls.length} lançamento(s) no mês</h3>${S.undo ? `<button data-act="undo" title="Volta como estava antes">Desfazer: ${esc(S.undo.label)}</button>` : ''}${nRev && S.canWrite ? `<button data-act="ok-all">Confirmar os ${nRev} a revisar listados</button>` : ''}</div>${filtros}</div>
+    <div class="tbl-wrap">${ls.length ? `<table><thead><tr><th>Tipo</th><th>Funcionário</th><th>Período</th><th class="r">Quantidade</th><th>Observação</th><th>Situação</th><th class="r acts">Ações</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">Nenhum lançamento com esses filtros.</div>'}</div>`;
+}
+
+/* ---- Banco de horas ---- */
+function rBanco(){
+  const a = monthStart(S.ym), b = monthEnd(S.ym);
+  const rows = activeFuncs().map(f => {
+    const ant = saldoBanco(f.id, addDays(a,-1));
+    let cred = 0, deb = 0;
+    const aj = ajusteDias(f.id); lansArr().filter(l => isBancoMov(l) && l.funcId===f.id && l.inicio>=a && l.inicio<=b).forEach(l => { const m = bancoMin(l, aj); if (m>0) cred+=m; else deb+=m; });
+    const atr = lansArr().filter(l => l.tipo==='atraso' && l.funcId===f.id && l.inicio>=a && l.inicio<=b).reduce((s,l)=>s+(+l.minutos||0),0);
+    return {f, ant, cred, deb, atr, saldo: ant+cred+deb};
+  });
+  const tot = rows.reduce((s,r)=>s+r.saldo,0);
+  const body = rows.map(r => `<tr><td><button class="lnk" data-act="func" data-id="${r.f.id}">${esc(r.f.nome)}</button></td><td class="num muted">${esc(r.f.horario||'')}</td>
+    <td class="num r">${hm(r.ant,true)}</td><td class="num r pos">${r.cred?hm(r.cred,true):'–'}</td><td class="num r neg">${r.deb?hm(r.deb):'–'}</td>
+    <td class="num r"><b class="${r.saldo>0?'pos':r.saldo<0?'neg':''}">${hm(r.saldo,true)}</b></td><td class="num r muted">${r.atr?hm(r.atr):'–'}</td>
+    <td class="r"><button data-act="novo-banco" data-id="${r.f.id}">Movimentar</button></td></tr>`).join('');
+  return monthBar() + `<div class="panel bar"><div class="grow"><span class="label">Saldo geral ao fim do mês</span><h2 class="num ${tot>0?'pos':'neg'}">${hm(tot,true)} h</h2></div><span class="hint" style="max-width:520px">Crédito = horas extras; débito = folgas e compensações. O saldo importado do espelho de ponto já desconta os atrasos registrados nas batidas; a coluna de atrasos é só informativa.</span></div>
+  <div class="tbl-wrap"><table><thead><tr><th>Funcionário</th><th>Jornada</th><th class="r">Saldo anterior</th><th class="r">Créditos</th><th class="r">Débitos</th><th class="r">Saldo</th><th class="r">Atrasos</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+/* ---- Férias ---- */
+function rFerias(){
+  const list = activeFuncs().map(f => ({f, i:feriasInfo(f)})).filter(x=>x.i);
+  const ord = {urgente:0, aprogramar:1, aquisicao:2, ok:3};
+  list.sort((a,b) => ord[a.i.status]-ord[b.i.status] || (a.i.limite||'9').localeCompare(b.i.limite||'9'));
+  const pill = i => i.emFerias ? chip('ferias','Em férias') : i.status==='urgente' ? `<span class="chip t-falta">${esc(i.label)}</span>` : i.status==='ok' ? '<span class="chip st-ok">Concedidas</span>' : i.status==='aquisicao' ? '<span class="chip st-ok">Em aquisição</span>' : `<span class="chip t-atraso">A programar</span>`;
+  const body = list.map(({f,i}) => `<tr><td><button class="lnk" data-act="func" data-id="${f.id}">${esc(f.nome)}</button></td><td class="num">${br(f.admissao)}</td>
+    <td class="num">${br(i.atualIni)} a ${br(i.atualFim)}</td><td class="num">${i.limite ? br(i.limite) : '–'}</td>
+    <td class="num r">${i.k ? i.saldo+' dias' : '–'}</td><td class="num">${i.programadas.map(l => brs(l.inicio)+'–'+brs(l.fim)).join(', ') || '–'}</td>
+    <td>${pill(i)}</td><td class="r"><button data-act="novo-ferias" data-id="${f.id}">Programar</button></td></tr>`).join('');
+  const n = s => list.filter(x=>x.i.status===s).length;
+  return `<div class="kpis">
+    <div class="kpi" style="--k:var(--ferias)"><span class="label">Em férias hoje</span><span class="v">${list.filter(x=>x.i.emFerias).length}</span><span class="s">funcionário(s)</span></div>
+    <div class="kpi" style="--k:var(--falta)"><span class="label">Prazo vencendo</span><span class="v">${n('urgente')}</span><span class="s">conceder em até 60 dias</span></div>
+    <div class="kpi" style="--k:var(--atraso)"><span class="label">A programar</span><span class="v">${n('aprogramar')}</span><span class="s">período aquisitivo completo</span></div>
+    <div class="kpi" style="--k:var(--muted)"><span class="label">Em aquisição</span><span class="v">${n('aquisicao')}</span><span class="s">menos de 12 meses de casa</span></div>
+  </div>
+  <div class="banner">Cálculo pela CLT: a cada 12 meses de trabalho (período aquisitivo) o funcionário ganha 30 dias, que devem ser concedidos nos 12 meses seguintes (período concessivo). Só contam as férias lançadas neste app; férias antigas não registradas aparecem como pendentes.</div>
+  <div class="tbl-wrap"><table><thead><tr><th>Funcionário</th><th>Admissão</th><th>Período aquisitivo atual</th><th>Conceder até</th><th class="r">Saldo</th><th>Programadas</th><th>Situação</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+/* ---- Funcionários ---- */
+function rFuncs(){
+  const st = monthStats(S.ym);
+  const q = S.fbusca.toLowerCase();
+  const list = funcsArr().filter(f => !q || f.nome.toLowerCase().includes(q) || (f.matricula||'').includes(q));
+  const body = list.map(f => { const p = st.porFunc.get(f.id) || {}; const s = saldoBanco(f.id);
+    return `<tr style="${f.ativo===false?'opacity:.5':''}"><td><button class="lnk" data-act="func" data-id="${f.id}">${esc(f.nome)}</button>${f.ativo===false?' <span class="chip st-ok">inativo</span>':''}</td><td class="num">${fmtCpf(f.cpf)}</td><td class="num">${esc(f.matricula||'–')}</td><td class="num">${br(f.admissao)}</td><td class="num muted">${esc(f.horario||'')}</td>
+    <td class="num r">${p.falta||'–'}</td><td class="num r">${p.atestado||'–'}</td><td class="num r">${p.atraso||'–'}</td><td class="num r ${s>0?'pos':s<0?'neg':''}">${hm(s,true)}</td>
+    <td class="r"><button data-act="func-edit" data-id="${f.id}">Editar</button></td></tr>`; }).join('');
+  return monthBar(`<div class="field" style="width:240px;max-width:100%"><label class="label" for="q-fbusca">Buscar funcionário</label><input id="q-fbusca" value="${esc(S.fbusca)}" placeholder="Nome ou matrícula"></div><button data-act="func-new">Cadastrar funcionário</button>${importBtn()}`) +
+  `<div class="hint">${funcsArr().length} funcionários cadastrados. ${S.meta && S.meta.periodo ? 'Último espelho de ponto importado: '+br(S.meta.periodo.ini)+' a '+br(S.meta.periodo.fim)+'.' : ''} Faltas, atestados e atrasos se referem ao mês selecionado.</div>
+  <div class="tbl-wrap"><table><thead><tr><th>Nome</th><th>CPF</th><th>Matrícula</th><th>Admissão</th><th>Horário contratual</th><th class="r">Faltas</th><th class="r">Atestados</th><th class="r">Atrasos</th><th class="r">Banco</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+/* ---- Gaveta: ficha do funcionário / edição ---- */
+function rDrawer(){
+  const o = document.getElementById('overlay');
+  const d = S.drawer;
+  if (!d){ o.innerHTML = ''; return; }
+  if (d.kind === 'func'){
+    const f = S.funcs.get(d.id); if (!f){ S.drawer = null; o.innerHTML=''; return; }
+    const ls = lansArr().filter(l => l.funcId===f.id).sort((a,b)=>b.inicio.localeCompare(a.inicio));
+    const st = monthStats(S.ym).porFunc.get(f.id) || {falta:0,atestado:0,atraso:0,atrasoMin:0,ferias:0};
+    const fi = feriasInfo(f);
+    o.innerHTML = `<div class="drawer-bg" data-act="close"></div><aside class="drawer" role="dialog" aria-label="Ficha de ${esc(f.nome)}">
+      <div class="bar"><div class="grow"><span class="label">Ficha do funcionário</span><h2>${esc(f.nome)}</h2></div><button data-act="close" aria-label="Fechar">Fechar</button></div>
+      <div class="panel" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div><div class="label">Matrícula</div><div class="num">${esc(f.matricula||'–')}</div></div>
+        <div><div class="label">Admissão</div><div class="num">${br(f.admissao)}</div></div>
+        <div><div class="label">CPF</div><div class="num">${fmtCpf(f.cpf)}</div></div>
+        <div><div class="label">PIS/PASEP</div><div class="num">${esc(f.pis||'–')}</div></div>
+        <div style="grid-column:1/-1"><div class="label">Horário contratual</div><div class="num">${esc(f.horario||'–')}</div></div>
+        <div><div class="label">Banco de horas</div><div class="num ${saldoBanco(f.id)>=0?'pos':'neg'}">${hm(saldoBanco(f.id),true)} h</div></div>
+        <div><div class="label">Férias</div><div>${fi ? (fi.k ? fi.saldo+' dias a gozar' + (fi.limite?' até '+br(fi.limite):'') : 'Em aquisição até '+br(fi.atualFim)) : '–'}</div></div>
+      </div>
+      <div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+        ${['falta','atestado','atraso','ferias'].map(t => `<div class="kpi" style="--k:var(--${t});padding:10px 12px"><span class="label">${TIPOS[t].plural}</span><span class="v" style="font-size:22px">${st[t]||0}</span></div>`).join('')}
+      </div>
+      <div class="hint" style="margin-top:-6px">Totais de ${MESES[+S.ym.slice(5)-1]}. Faltas, atestados e férias em dias; atrasos em ocorrências (${hm(st.atrasoMin||0)} h).</div>
+      <div class="bar"><button data-act="apt-func" data-id="${f.id}">Ver apontamentos</button><button data-act="relatorio" data-id="${f.id}">Gerar relatório PDF</button></div>
+      <div class="bar"><h3 class="grow">Histórico</h3><button class="primary" data-act="novo-func" data-id="${f.id}">Lançar para ${esc(firstName(f.nome))}</button></div>
+      <div class="panel list">${ls.length ? ls.map(l => `<div class="row">${chip(l.tipo)}<span class="nm num">${br(l.inicio)}${l.fim&&l.fim!==l.inicio?' a '+br(l.fim):''}${l.tipo==='atraso'?' · '+hm(l.minutos)+' h':l.tipo==='banco'?' · '+hm(bancoMin(l),true)+' h':l.tipo==='ajuste'?' · '+esc((l.marcacoes||[]).join(' '))+' ('+hm(bancoMin(l),true)+' h)':''}<br><span class="muted" style="font-family:var(--f-body);white-space:normal">${esc(l.obs||'')}</span></span>${l.status==='revisar'?'<span class="chip st-revisar">a revisar</span>':''}<button class="ghost" data-act="edit" data-id="${l.id}">Editar</button></div>`).join('') : '<div class="muted">Sem lançamentos.</div>'}</div>
+    </aside>`;
+  } else if (d.kind === 'relatorio'){
+    const [y,m] = S.ym.split('-').map(Number);
+    o.innerHTML = `<div class="drawer-bg" data-act="close"></div><aside class="drawer" role="dialog" aria-label="Gerar relatório em PDF">
+      <div class="bar"><div class="grow"><span class="label">Relatório em PDF</span><h2>${MESES[m-1]} de ${y}</h2></div><button data-act="close">Fechar</button></div>
+      <div class="panel" style="display:flex;flex-direction:column;gap:12px">
+        <div class="seg" role="radiogroup" aria-label="Tipo de relatório">
+          <label><input type="radio" name="rel-tipo" id="rel-resumo" value="resumo" ${d.tipo==='resumo'?'checked':''}><span>Resumo do mês</span></label>
+          <label><input type="radio" name="rel-tipo" id="rel-espelho" value="espelho" ${d.tipo==='espelho'?'checked':''}><span>Espelho de apontamentos</span></label>
+        </div>
+        <div class="hint">${d.tipo==='resumo' ? 'Totais de faltas, atestados, atrasos, férias e banco de horas por funcionário, e a lista de ocorrências do mês.' : 'Batidas de cada dia por intervalo (entrada e saída), horas trabalhadas, previstas, saldo e ocorrências, com espaço para assinatura.'}</div>
+        ${d.tipo==='espelho' ? `<div class="field"><label class="label" for="rel-func">Funcionário</label><select id="rel-func"><option value="">Todos os funcionários (uma página cada)</option>${activeFuncs().map(f => `<option value="${f.id}" ${f.id===d.func?'selected':''}>${esc(f.nome)}</option>`).join('')}</select></div>` : ''}
+        <div class="bar"><button class="primary" data-act="gerar-pdf" ${d.gerando?'disabled':''}>${d.gerando ? 'Gerando…' : 'Gerar PDF'}</button><span class="hint">Mês: ${MESES[m-1]}/${y}. Para outro mês, troque o mês na tela antes.</span></div>
+        ${d.msg ? `<div class="hint">${esc(d.msg)}</div>` : ''}
+      </div></aside>`;
+  } else if (d.kind === 'import'){
+    o.innerHTML = `<div class="drawer-bg" data-act="close"></div><aside class="drawer" role="dialog" aria-label="Importar espelho de ponto">${rImport(d)}</aside>`;
+  } else if (d.kind === 'funcform'){
+    const f = d.id ? S.funcs.get(d.id) : {nome:'', matricula:'', admissao:todayIso(), horario:'07:12–12:00, 13:00–17:00', jornadaMin:528, ativo:true};
+    o.innerHTML = `<div class="drawer-bg" data-act="close"></div><aside class="drawer" role="dialog" aria-label="Cadastro de funcionário">
+      <div class="bar"><h2 class="grow">${d.id ? 'Editar funcionário' : 'Cadastrar funcionário'}</h2><button data-act="close">Fechar</button></div>
+      <form id="funcform" class="panel form" style="grid-template-columns:1fr">
+        <div class="field"><label class="label" for="ff-nome">Nome completo</label><input id="ff-nome" name="nome" required value="${esc(f.nome)}"></div>
+        <div class="field"><label class="label" for="ff-cpf">CPF</label><input id="ff-cpf" name="cpf" inputmode="numeric" value="${esc(f.cpf||'')}"></div>
+        <div class="field"><label class="label" for="ff-pis">PIS/PASEP</label><input id="ff-pis" name="pis" inputmode="numeric" value="${esc(f.pis||'')}"></div>
+        <div class="field"><label class="label" for="ff-mat">Matrícula</label><input id="ff-mat" name="matricula" value="${esc(f.matricula||'')}"></div>
+        <div class="field"><label class="label" for="ff-adm">Admissão</label><input type="date" id="ff-adm" name="admissao" required value="${esc(f.admissao||'')}"></div>
+        <div class="field"><label class="label" for="ff-hor">Horário contratual</label><input id="ff-hor" name="horario" value="${esc(f.horario||'')}" placeholder="07:12–12:00, 13:00–17:00"></div>
+        <div class="field"><label class="label" for="ff-ativo">Situação</label><select id="ff-ativo" name="ativo"><option value="1" ${f.ativo!==false?'selected':''}>Ativo</option><option value="0" ${f.ativo===false?'selected':''}>Inativo (desligado)</option></select></div>
+        <div class="bar"><button class="primary" type="submit" ${S.canWrite?'':'disabled'}>Salvar</button></div>
+      </form></aside>`;
+  }
+}
+
+
+/* ---------- importar espelho de ponto (PDF) ---------- */
+const fmtCpf = c => { c = String(c||'').replace(/\D/g,''); return c.length===11 ? c.slice(0,3)+'.'+c.slice(3,6)+'.'+c.slice(6,9)+'-'+c.slice(9) : (c || '–'); };
+const importBtn = () => S.canWrite ? `<label class="btn primary" for="pdf-in" style="cursor:pointer">Importar espelho de ponto (PDF)</label><input type="file" id="pdf-in" accept="application/pdf,.pdf" hidden>` : '';
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function loadScript(src){ return new Promise((res,rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Não foi possível carregar ' + (src.includes('jspdf') ? 'o gerador de PDF' : 'o leitor de PDF') + '. Verifique a internet.')); document.head.appendChild(s); }); }
+async function getPdfjs(){
+  if (!window.pdfjsLib) await loadScript(PDFJS+'pdf.min.js');
+  if (!window.pdfjsWorker) await loadScript(PDFJS+'pdf.worker.min.js'); // roda na própria página
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS+'pdf.worker.min.js';
+  return window.pdfjsLib;
+}
+async function pdfLines(file){
+  const lib = await getPdfjs();
+  const doc = await lib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+  const pages = [];
+  for (let i = 1; i <= doc.numPages; i++){
+    const tc = await (await doc.getPage(i)).getTextContent();
+    const rows = [];
+    for (const it of tc.items){
+      if (!it.str || !it.str.trim()) continue;
+      const x = it.transform[4], y = it.transform[5];
+      let r = rows.find(r => Math.abs(r.y - y) < 2.5);
+      if (!r){ r = {y, items:[]}; rows.push(r); }
+      r.items.push({x, w: it.width, s: it.str});
+    }
+    rows.sort((a,b) => b.y - a.y);
+    pages.push(rows.map(r => { r.items.sort((a,b) => a.x - b.x); let line = ' ', end = null;
+      for (const it of r.items){ if (end !== null){ const gap = it.x - end; line += gap > 6 ? '   ' : gap > 1 ? ' ' : ''; } line += it.s; end = it.x + it.w; }
+      return line; }).join('\n'));
+  }
+  return pages;
+}
+const pairsSum = ts => { let s = 0; for (let i = 0; i+1 < ts.length; i += 2) s += ((toMin(ts[i+1]) - toMin(ts[i])) % 1440 + 1440) % 1440; return s; };
+/* linha do dia: batidas registradas (juntas), batidas da jornada realizada (em colunas), duração, código do horário e tratamentos */
+function splitRow(rest){
+  const T = /\b\d{2}:\d{2}\b/g;
+  const mch = rest.match(/\b\d{5}\b/);
+  const before = mch ? rest.slice(0, mch.index) : rest;
+  const trat = mch ? rest.slice(mch.index + 5).trim().replace(/\s{2,}/g, ' · ') : '';
+  const groups = before.trim().split(/\s{3,}/);
+  if (!groups[0] || !groups[0].match(T)) return {ch: mch ? mch[0] : null, reg: [], real: [], dur: 0, trat};
+  const reg = groups[0].match(T) || [];
+  const after = groups.slice(1).flatMap(g => g.match(T) || []);
+  if (after.length >= 2 && pairsSum(after.slice(0, -1)) === toMin(after[after.length-1])) return {ch: mch ? mch[0] : null, reg, real: after.slice(0, -1), dur: toMin(after[after.length-1]), trat};
+  return {ch: mch ? mch[0] : null, reg, real: after, dur: pairsSum(after), trat};
+}
+function parseEspelho(pages){
+  let periodo = null; const emps = [];
+  for (const p of pages){
+    const pm = p.match(/DE\s+(\d{2})\/(\d{2})\/(\d{4})\s+AT[ÉE]\s+(\d{2})\/(\d{2})\/(\d{4})/);
+    if (pm && !periodo) periodo = {ini:`${pm[3]}-${pm[2]}-${pm[1]}`, fim:`${pm[6]}-${pm[5]}-${pm[4]}`};
+    const m = p.match(/NOME:\s*(.+?)\s{2,}PIS/); if (!m) continue;
+    const g = re => { const r = p.match(re); return r ? r[1].trim() : ''; };
+    const adm = g(/ADMISS[ÃA]O:\s*(\d{2}\/\d{2}\/\d{4})/);
+    const e = {nome: m[1].trim().replace(/\.$/,''), pis: g(/PIS\/PASEP:\s*(\d+)/), cpf: g(/CPF:\s*(\d+)/), matricula: g(/MATR[ÍI]CULA:[ \t]*(\d*)/), admissao: adm ? adm.split('/').reverse().join('-') : '', sch:{}, days:[]};
+    const sec = p.split(/C[ÓO]DIGO DO HOR[ÁA]RIO/)[1] || '';
+    sec.split('\n').forEach(l => { const mm = l.match(/^\s*(\d{5})\s+(.*)/); if (mm){ const t = mm[2].match(/\b\d{2}:\d{2}\b/g); if (t) e.sch[mm[1]] = t; } });
+    p.split('\n').forEach(l => { const mm = l.match(/^\s*(\d{2})\/(\d{2})\/(\d{2})\s*-\s*([A-ZÁÉ]{3})(.*)$/); if (!mm) return;
+      const rest = mm[5]; const sp = splitRow(rest);
+      e.days.push({date:`20${mm[3]}-${mm[2]}-${mm[1]}`, ch: sp.ch, t: sp.reg.concat(sp.real), real: sp.real, dur: sp.dur, trat: sp.trat}); });
+    emps.push(e);
+  }
+  return {periodo, emps};
+}
+const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+function expMin(ts){ let s = 0; for (let i = 0; i+1 < ts.length; i += 2){ const d = toMin(ts[i+1]) - toMin(ts[i]); s += d > 0 ? d : d + 1440; } return s; }
+const normName = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z ]/g,'').replace(/\s+/g,' ').trim();
+function planImport({periodo, emps}){
+  const byCpf = new Map(), byName = new Map();
+  for (const f of S.funcs.values()){ if (f.cpf) byCpf.set(String(f.cpf).replace(/\D/g,''), f); byName.set(normName(f.nome), f); }
+  const all = [...S.lans.values()];
+  const plan = {periodo, funcs:[], lans:[], bancos:[], novos:0, atualizados:0, faltas:0, atrasos:0, foraDoPdf:[]};
+  const seen = new Set();
+  emps.forEach((e, idx) => {
+    const f = (e.cpf && byCpf.get(e.cpf)) || byName.get(normName(e.nome));
+    const id = f ? f.id : 'f' + Date.now().toString(36) + idx;
+    seen.add(id);
+    const chs = [...new Set(e.days.map(d => d.ch).filter(c => c && e.sch[c]))].sort();
+    const horario = chs.map(c => { const t = e.sch[c], o = []; for (let i = 0; i+1 < t.length; i += 2) o.push(t[i]+'–'+t[i+1]); return o.join(', '); }).join(' / ');
+    const data = {...(f || {ativo:true}), nome:e.nome, cpf:e.cpf, pis:e.pis, matricula:e.matricula, admissao: e.admissao || (f && f.admissao) || '', horario: horario || (f && f.horario) || '', jornadaMin: chs.length ? Math.max(...chs.map(c => expMin(e.sch[c]))) : ((f && f.jornadaMin) || 528)};
+    delete data.id;
+    const muda = !f || ['nome','cpf','pis','matricula','admissao','horario','jornadaMin'].some(k => String(f[k]??'') !== String(data[k]??''));
+    if (!f) plan.novos++; else if (muda) plan.atualizados++;
+    if (muda) plan.funcs.push({id, data, novo: !f});
+    const ajustado = d => all.some(l => l.funcId===id && l.tipo==='ajuste' && l.inicio===d && !['anulado','descartado'].includes(l.status));
+    const covered = d => ajustado(d) || all.some(l => l.funcId===id && ['falta','atestado','ferias'].includes(l.tipo) && l.inicio <= d && (l.fim||l.inicio) >= d);
+    const has = (tipo, d) => ajustado(d) || all.some(l => l.funcId===id && l.tipo===tipo && l.inicio===d);
+    const prevs = {};
+    const dias = {}, batidasD = {}, tratD = {};
+    for (const d of e.days){
+      if ((data.admissao && d.date < data.admissao) || (periodo && d.date > periodo.fim) || d.date >= todayIso() || holName(d.date)) continue;
+      const sch = d.ch && e.sch[d.ch];
+      if (sch && !d.t.length){ if (!covered(d.date)){ plan.lans.push({funcId:id, tipo:'falta', inicio:d.date, fim:d.date, minutos:expMin(sch), obs:'Sem marcação no espelho de ponto', status:'revisar', origem:'ponto', criadoEm:new Date().toISOString()}); plan.faltas++; } continue; }
+      if (!d.t.length) continue;
+      dias[d.date] = d.dur - (sch ? expMin(sch) : 0); prevs[d.date] = sch ? expMin(sch) : 0;
+      batidasD[d.date] = d.real.length ? d.real : d.t; if (d.trat) tratD[d.date] = d.trat;
+      const first = (d.real.length ? d.real : d.t)[0];
+      if (sch){ const late = toMin(first) - toMin(sch[0]);
+        if (late > 10 && late < 240 && !has('atraso', d.date)){ plan.lans.push({funcId:id, tipo:'atraso', inicio:d.date, fim:d.date, minutos:late, obs:`Entrada ${first} (previsto ${sch[0]})`, status:'revisar', origem:'ponto', criadoEm:new Date().toISOString()}); plan.atrasos++; } }
+    }
+    // dias que já estão em outro saldo importado (por exemplo, pela rotina diária) não entram de novo
+    const diasEmOutros = (bid) => { const s = new Set(); for (const l of all) if (l.funcId===id && l.tipo==='banco' && l.origem==='ponto' && l.id!==bid && l.dias) Object.keys(l.dias).forEach(k => s.add(k)); return s; };
+    const porMes = {}; for (const [d,v] of Object.entries(dias)) (porMes[d.slice(0,7)] ||= {})[d] = v;
+    for (const [ym, dd] of Object.entries(porMes)){
+      const bid = `pt-banco-${id}-${ym}`; const old = S.lans.get(bid);
+      const outros = diasEmOutros(bid); for (const k of Object.keys(dd)) if (outros.has(k)) delete dd[k];
+      if (!Object.keys(dd).length && !old) continue;
+      const merged = {...((old && old.dias) || {}), ...dd};
+      const prevM = {...((old && old.prev) || {})}; for (const k of Object.keys(dd)) prevM[k] = prevs[k];
+      const batM = {...((old && old.batidas) || {})}; for (const k of Object.keys(dd)) batM[k] = batidasD[k];
+      const tratM = {...((old && old.tratamentos) || {})}; for (const k of Object.keys(dd)) if (tratD[k]) tratM[k] = tratD[k];
+      const ks = Object.keys(merged).sort(); const tot = ks.reduce((s,k) => s + merged[k], 0);
+      if (old && old.status !== 'descartado' && old.minutos === tot && Object.keys(old.dias||{}).length === ks.length && old.prev) continue;
+      plan.bancos.push({id: bid, data: {funcId:id, tipo:'banco', inicio:ks[ks.length-1], fim:ks[ks.length-1], minutos:tot, dias:merged, prev:prevM, batidas:batM, tratamentos:tratM, obs:`Saldo do espelho de ponto, ${MESES[+ym.slice(5)-1]}/${ym.slice(0,4)} (${ks.length} dias trabalhados)`, status: (old && old.status) || 'ok', origem:'ponto', criadoEm: (old && old.criadoEm) || new Date().toISOString()}});
+    }
+  });
+  plan.foraDoPdf = activeFuncs().filter(f => !seen.has(f.id));
+  plan.total = emps.length;
+  return plan;
+}
+async function startImport(file){
+  S.drawer = {kind:'import', step:'lendo', nome:file.name}; rDrawer();
+  try {
+    const parsed = parseEspelho(await pdfLines(file));
+    if (!parsed.emps.length) throw new Error('Não encontrei funcionários neste PDF. Use o relatório "Espelho de Ponto Eletrônico" do relógio de ponto.');
+    S.drawer = {kind:'import', step:'preview', nome:file.name, plan: planImport(parsed)};
+  } catch(e){ S.drawer = {kind:'import', step:'erro', msg: e.message || 'Não foi possível ler o PDF.'}; }
+  rDrawer();
+}
+async function applyImport(){
+  const d = S.drawer; const plan = d.plan; d.step = 'aplicando'; d.feitos = 0;
+  const total = plan.funcs.length + plan.lans.length + plan.bancos.length + 1; d.total = total; rDrawer();
+  S.quiet = true; let ok = true;
+  const tick = () => { d.feitos++; const b = document.getElementById('imp-prog'); if (b) b.style.width = (d.feitos/total*100)+'%'; };
+  try {
+    const ops = [];
+    for (const f of plan.funcs){ const before = S.funcs.has(f.id) ? clean(S.funcs.get(f.id)) : null; if (!(ok = await saveFunc(f.id, f.data))) break; ops.push({col:'funcionarios', id:f.id, before}); tick(); }
+    if (ok) for (const l of plan.lans){ const nid = await saveLan(null, l); if (!(ok = !!nid)) break; ops.push({col:'lancamentos', id:nid, before:null}); tick(); }
+    if (ok) for (const b of plan.bancos){ const before = S.lans.has(b.id) ? clean(S.lans.get(b.id)) : null; if (!(ok = !!(await saveLan(b.id, b.data)))) break; ops.push({col:'lancamentos', id:b.id, before}); tick(); }
+    remember('importação do PDF', ops);
+    if (ok){ const meta = {...(S.meta||{}), periodo: plan.periodo, importadoEm: new Date().toISOString(), fonte: 'importação manual', arquivo: d.nome, ultimoResumo: {novos: plan.novos, alterados: plan.atualizados, faltas: plan.faltas, atrasos: plan.atrasos, diasBanco: 0}}; S.meta = meta;
+      if (!S.offline){ try { await S.db.collection('config').doc('meta').set(meta); } catch(e){} } tick(); }
+  } finally { S.quiet = false; }
+  d.step = ok ? 'feito' : 'erro'; if (!ok) d.msg = 'A importação parou no meio. Os itens já gravados ficaram salvos; importe o mesmo PDF de novo para completar (nada é duplicado).';
+  render();
+}
+function rImport(d){
+  const head = `<div class="bar"><div class="grow"><span class="label">Espelho de ponto</span><h2>Importar PDF</h2></div>${d.step==='aplicando' ? '' : '<button data-act="close">Fechar</button>'}</div>`;
+  if (d.step === 'lendo') return head + `<div class="panel">Lendo <b>${esc(d.nome)}</b>…<div class="hint">Isso leva alguns segundos.</div></div>`;
+  if (d.step === 'erro') return head + `<div class="banner warn">${esc(d.msg)}</div>`;
+  const p = d.plan;
+  if (d.step === 'aplicando') return head + `<div class="panel">Atualizando o app… não feche esta janela.<div class="meter" style="flex:none;width:100%;margin-top:10px"><b id="imp-prog" style="width:${d.feitos/d.total*100}%;background:var(--accent)"></b></div></div>`;
+  if (d.step === 'feito') return head + `<div class="panel" style="display:flex;flex-direction:column;gap:6px"><b>App atualizado.</b><span class="hint">Importou o arquivo errado? Use "Desfazer importação" abaixo.</span><span>${p.total} funcionários conferidos: ${p.novos} novo(s), ${p.atualizados} com cadastro atualizado.</span><span>${p.faltas} falta(s) e ${p.atrasos} atraso(s) novos ficaram <b>a revisar</b>. Banco de horas recalculado para ${p.bancos.length} funcionário(s).</span></div><div class="bar"><button class="primary" data-act="ver-revisar">Revisar lançamentos</button>${S.undo && S.undo.label==='importação do PDF' ? '<button data-act="undo">Desfazer importação</button>' : ''}</div>`;
+  const novos = p.funcs.filter(f => f.novo);
+  return head + `<div class="panel" style="display:flex;flex-direction:column;gap:8px">
+    <div><span class="label">Arquivo</span><div>${esc(d.nome)}</div></div>
+    ${p.periodo ? `<div><span class="label">Período</span><div class="num">${br(p.periodo.ini)} a ${br(p.periodo.fim)}</div></div>` : ''}
+    <div class="list">
+      <div class="row"><span class="nm">Funcionários no PDF</span><b class="num">${p.total}</b></div>
+      <div class="row"><span class="nm">Novos no cadastro</span><b class="num">${p.novos}</b></div>
+      <div class="row"><span class="nm">Cadastros atualizados (nome, CPF, PIS, matrícula, admissão, horário)</span><b class="num">${p.atualizados}</b></div>
+      <div class="row">${chip('falta')}<span class="nm">Faltas novas (dias sem batida)</span><b class="num">${p.faltas}</b></div>
+      <div class="row">${chip('atraso')}<span class="nm">Atrasos novos (mais de 10 min)</span><b class="num">${p.atrasos}</b></div>
+      <div class="row">${chip('banco')}<span class="nm">Saldos de banco de horas recalculados</span><b class="num">${p.bancos.length}</b></div>
+    </div>
+    <div class="hint">Faltas e atrasos que já estão no app, ou que você já excluiu, não são lançados de novo. Dias com atestado ou férias não viram falta.</div>
+  </div>
+  ${novos.length ? `<div class="panel"><h3>Novos funcionários</h3><div class="list" style="margin-top:6px">${novos.map(f => `<div class="row"><span class="nm">${esc(f.data.nome)}</span><span class="num muted">${br(f.data.admissao)}</span></div>`).join('')}</div></div>` : ''}
+  ${p.foraDoPdf.length ? `<div class="panel"><h3>No app, mas fora deste PDF (${p.foraDoPdf.length})</h3><div class="hint">Não serão alterados. Se alguém foi desligado, marque como inativo na ficha.</div><div class="list" style="margin-top:6px">${p.foraDoPdf.map(f => `<div class="row"><span class="nm">${esc(f.nome)}</span></div>`).join('')}</div></div>` : ''}
+  <div class="bar"><button class="primary" data-act="import-go" ${S.canWrite ? '' : 'disabled'}>Atualizar o app</button><button data-act="close">Cancelar</button></div>`;
+}
+
+
+/* ---------- apontamentos por intervalo de batidas ---------- */
+try { S.aptFunc = localStorage.getItem('qf-apt') || ''; } catch(e){}
+const relBtn = () => `<button data-act="relatorio">Gerar relatório PDF</button>`;
+function pontoIndex(fid){
+  const idx = {};
+  for (const l of lansArr()) if (l.funcId===fid && l.tipo==='banco' && l.dias) for (const d of Object.keys(l.dias)) idx[d] = {saldo:+l.dias[d], prev: l.prev ? l.prev[d] : null, marks: (l.batidas && l.batidas[d]) || null, trat: (l.tratamentos && l.tratamentos[d]) || ''};
+  return idx;
+}
+function diaInfo(fid, date, idx){
+  idx = idx || pontoIndex(fid);
+  const ls = lansArr().filter(l => l.funcId===fid && l.inicio<=date && (l.fim||l.inicio)>=date);
+  const aj = ls.find(l => l.tipo==='ajuste');
+  const oc = ls.filter(l => !['banco','ajuste'].includes(l.tipo));
+  const p = idx[date];
+  const w = parse(date).getDay(); const hol = holName(date);
+  let r = {date, w, hol, marks:[], fonte:'', trat:'', trab:null, prev:null, saldo:null, incompleto:false, oc, aj};
+  if (aj){ Object.assign(r, {marks: aj.marcacoes||[], fonte:'ajuste', trab: aj.trabalhado, prev: aj.previsto, saldo: +aj.minutos||0}); }
+  else if (p){ const mk = p.marks || []; Object.assign(r, {marks: mk, fonte:'ponto', trat: p.trat, trab: mk.length ? pairsSum(mk) : null, prev: p.prev, saldo: p.saldo, incompleto: mk.length % 2 === 1}); }
+  else { const fl = oc.find(l => l.tipo==='falta'); if (fl && +fl.minutos) r.prev = +fl.minutos; }
+  if (r.prev == null && !aj && p) { const f = S.funcs.get(fid); r.prev = r.saldo != null && r.trab != null ? r.trab - r.saldo : (f && f.jornadaMin) || null; }
+  return r;
+}
+function mesDias(ym){ const out = []; const fim = monthEnd(ym) < dataRef() ? monthEnd(ym) : dataRef(); for (let d = monthStart(ym); d <= fim; d = addDays(d,1)) out.push(d); return out; }
+function contarIncompletos(ym){ let n = 0; for (const f of activeFuncs()){ const idx = pontoIndex(f.id); for (const d of mesDias(ym)) if (idx[d] && idx[d].marks && idx[d].marks.length % 2 === 1 && !lansArr().some(l => l.funcId===f.id && l.tipo==='ajuste' && l.inicio===d)) n++; } return n; }
+const ocTxt = r => r.oc.map(l => TIPOS[l.tipo].nome + (l.tipo==='atraso' ? ' '+hm(l.minutos) : '') + (l.status==='revisar' ? ' (a revisar)' : '')).join(', ');
+function rApont(){
+  const funcs = activeFuncs();
+  if (!S.aptFunc || !S.funcs.has(S.aptFunc)) S.aptFunc = funcs[0] ? funcs[0].id : '';
+  const f = S.funcs.get(S.aptFunc);
+  const sel = `<div class="field" style="min-width:260px;flex:1;max-width:420px"><label class="label" for="apt-sel">Funcionário</label><select id="apt-sel">${funcs.map(x => `<option value="${x.id}" ${x.id===S.aptFunc?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></div>`;
+  if (!f) return monthBar(relBtn()) + '<div class="empty">Nenhum funcionário cadastrado.</div>';
+  const idx = pontoIndex(f.id); const hoje = todayIso();
+  let tTrab = 0, tPrev = 0, tSaldo = 0, nInc = 0;
+  const rows = mesDias(S.ym).map(d => {
+    const r = diaInfo(f.id, d, idx);
+    const cells = []; for (let i = 0; i < 6; i++) cells.push(r.marks[i] || '');
+    if (r.marks.length > 6) cells[5] += ' +' + r.marks.slice(6).join(' ');
+    if (r.trab != null) tTrab += r.trab; if (r.prev != null && (r.fonte || r.oc.some(l=>l.tipo==='falta'))) tPrev += r.prev; if (r.saldo != null) tSaldo += r.saldo;
+    if (r.incompleto) nInc++;
+    const cls = [(r.w===0||r.w===6||r.hol) && !r.marks.length ? 'we' : '', r.incompleto ? 'inc' : ''].join(' ');
+    const futuro = d > hoje;
+    return `<tr class="${cls}"><td class="num">${brs(d)}</td><td>${DSEM[r.w]}</td>
+      ${cells.map(c => `<td class="t ${r.fonte==='ajuste'?'aj':''}">${esc(c)}</td>`).join('')}
+      <td class="num r">${r.trab != null ? hm(r.trab) : ''}</td><td class="num r muted">${r.prev != null && (r.fonte || r.oc.length) ? hm(r.prev) : ''}</td>
+      <td class="num r ${r.saldo>0?'pos':r.saldo<0?'neg':''}">${r.saldo != null ? hm(r.saldo,true) : ''}</td>
+      <td style="white-space:normal;min-width:180px">${r.hol ? `<span class="hint">${esc(r.hol)}</span> ` : ''}${r.fonte==='ajuste' ? '<span class="chip t-ajuste">ajuste</span> ' : ''}${r.incompleto ? '<span class="flag">batida faltando</span> ' : ''}${r.oc.map(l => chip(l.tipo)).join(' ')}${r.trat ? `<div class="hint">${esc(r.trat)}</div>` : ''}</td>
+      <td class="r acts">${!futuro && S.canWrite && (r.marks.length || r.oc.some(l => ['falta','atraso'].includes(l.tipo))) ? `<button data-act="ajustar-dia" data-func="${f.id}" data-dia="${d}">${r.fonte==='ajuste' ? 'Refazer ajuste' : 'Ajustar'}</button>` : ''}</td></tr>`;
+  }).join('');
+  const st = monthStats(S.ym).porFunc.get(f.id) || {};
+  return monthBar(sel + relBtn()) +
+  `<div class="panel bar" style="gap:8px 24px"><div class="grow"><span class="label">${esc(f.horario||'')}</span><h2>${esc(f.nome)}</h2></div>
+    <div><span class="label">Trabalhado</span><div class="num">${hm(tTrab)} h</div></div>
+    <div><span class="label">Saldo do mês</span><div class="num ${tSaldo>0?'pos':tSaldo<0?'neg':''}">${hm(tSaldo,true)} h</div></div>
+    <div><span class="label">Banco total</span><div class="num">${hm(saldoBanco(f.id),true)} h</div></div>
+    <div><span class="label">Faltas · atrasos</span><div class="num">${st.falta||0} · ${st.atraso||0}</div></div>
+    ${nInc ? `<div><span class="label">Batida faltando</span><div class="num" style="color:var(--warn)">${nInc} dia(s)</div></div>` : ''}</div>
+  <div class="hint">Dados apurados até ${br(dataRef())}: o dia corrente entra na atualização das 7:35 do dia seguinte. Batidas da jornada realizada no espelho de ponto, separadas por intervalo. Em azul, horários informados por ajuste de ponto. Linhas em amarelo têm número ímpar de batidas: use Ajustar para informar o horário que faltou.</div>
+  <div class="tbl-wrap"><table class="apt"><thead><tr><th>Data</th><th>Dia</th><th>Ent. 1</th><th>Saí. 1</th><th>Ent. 2</th><th>Saí. 2</th><th>Ent. 3</th><th>Saí. 3</th><th class="r">Trab.</th><th class="r">Prev.</th><th class="r">Saldo</th><th>Ocorrências</th><th class="r acts"></th></tr></thead>
+  <tbody>${rows}<tr class="tot"><td colspan="8">Total do mês</td><td class="num r">${hm(tTrab)}</td><td class="num r">${hm(tPrev)}</td><td class="num r ${tSaldo>0?'pos':tSaldo<0?'neg':''}">${hm(tSaldo,true)}</td><td colspan="2"></td></tr></tbody></table></div>`;
+}
+
+/* ---------- relatório em PDF ---------- */
+const JSPDF = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+const AUTOTABLE = 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js';
+async function getJsPDF(){
+  if (!window.jspdf) await loadScript(JSPDF);
+  if (!window.jspdf.jsPDF.API.autoTable) await loadScript(AUTOTABLE);
+  return window.jspdf.jsPDF;
+}
+const pdfHm = (m, sign) => hm(m, sign).replace('−', '-');
+const fmtCpfP = c => fmtCpf(c).replace('–', '-');
+async function entregarPdf(doc, filename){
+  const blob = doc.output('blob');
+  if (S.local){
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    return 'Relatório salvo na pasta Downloads.';
+  }
+  const dl = window.claude && await window.claude.use('downloads');
+  if (!dl) return 'Este visualizador não permite baixar arquivos. Abra o app pelo claude.ai.';
+  try { await dl.save({filename, data: blob}); return 'Relatório gerado.'; }
+  catch(e){ return e && e.code === 'declined' ? 'Download cancelado.' : 'Não foi possível salvar o relatório.'; }
+}
+function pdfBase(jsPDF, titulo, orient){
+  const doc = new jsPDF({orientation: orient || 'portrait', unit: 'mm', format: 'a4'});
+  doc.setProperties({title: titulo});
+  return doc;
+}
+function pdfCabecalho(doc, titulo, sub){
+  const W = doc.internal.pageSize.getWidth();
+  doc.setFillColor(35, 64, 176); doc.rect(0, 0, W, 3, 'F');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(24, 32, 44); doc.text(titulo, 12, 13);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 101, 119);
+  doc.text('J M M DA SILVA JUNIOR IMPRESSOS GRAFICOS  ·  CNPJ 32.605.486/0001-88', 12, 18.5);
+  if (sub) doc.text(sub, W - 12, 13, {align: 'right'});
+  return 24;
+}
+function pdfRodapes(doc){
+  const n = doc.getNumberOfPages(); const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  const quando = new Date().toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
+  for (let i = 1; i <= n; i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(120,128,140);
+    doc.text('Quadro de Frequência · gerado em ' + quando, 12, H - 6); doc.text('Página ' + i + ' de ' + n, W - 12, H - 6, {align:'right'}); }
+}
+const TBL = {styles:{font:'helvetica', fontSize:7.5, cellPadding:1.4, lineColor:[217,223,231], lineWidth:0.1, textColor:[24,32,44]}, headStyles:{fillColor:[35,64,176], textColor:255, fontStyle:'bold'}, alternateRowStyles:{fillColor:[246,248,251]}, margin:{left:12, right:12}};
+function pdfResumo(jsPDF){
+  const [y,m] = S.ym.split('-').map(Number); const mesTxt = MESES[m-1] + ' de ' + y;
+  const doc = pdfBase(jsPDF, 'Resumo do mês - ' + mesTxt, 'landscape');
+  let yy = pdfCabecalho(doc, 'Resumo de frequência', mesTxt);
+  const st = monthStats(S.ym); const fim = monthEnd(S.ym);
+  doc.setFontSize(9); doc.setTextColor(24,32,44);
+  doc.text('Dados apurados até ' + br(fim < dataRef() ? fim : dataRef()) + '.', 12, yy); yy += 4.5;
+  doc.text(`Faltas: ${st.falta.dias} dia(s)   ·   Atestados: ${st.atestado.dias} dia(s)   ·   Atrasos: ${st.atraso.qt} (${pdfHm(st.atraso.min)} h)   ·   Férias: ${st.ferias.pessoas.size} funcionário(s)   ·   Lançamentos a revisar: ${st.revisar}`, 12, yy); yy += 4;
+  const body = activeFuncs().map(f => { const p = st.porFunc.get(f.id) || {}; const idx = pontoIndex(f.id); let inc = 0, mov = 0;
+    for (const d of mesDias(S.ym)) { const r = diaInfo(f.id, d, idx); if (r.incompleto) inc++; if (r.saldo != null) mov += r.saldo; }
+    return [f.nome, f.matricula || '', p.falta || 0, p.atestado || 0, (p.atraso || 0) + (p.atrasoMin ? ' (' + pdfHm(p.atrasoMin) + ')' : ''), p.ferias || 0, inc || '', pdfHm(mov, true), pdfHm(saldoBanco(f.id, fim), true)]; });
+  doc.autoTable({...TBL, startY: yy, head: [['Funcionário','Matrícula','Faltas (dias)','Atestados (dias)','Atrasos (h)','Férias (dias)','Batida faltando','Saldo do mês','Banco até ' + brs(fim)]], body,
+    columnStyles: {2:{halign:'center'},3:{halign:'center'},4:{halign:'center'},5:{halign:'center'},6:{halign:'center'},7:{halign:'right'},8:{halign:'right'}}});
+  const oc = lansInRange(monthStart(S.ym), fim).filter(l => !['banco'].includes(l.tipo)).sort((a,b) => a.inicio.localeCompare(b.inicio) || (S.funcs.get(a.funcId)?.nome||'').localeCompare(S.funcs.get(b.funcId)?.nome||''));
+  if (oc.length){
+    doc.addPage(); let y2 = pdfCabecalho(doc, 'Ocorrências do mês', mesTxt);
+    doc.autoTable({...TBL, startY: y2, head: [['Data','Funcionário','Tipo','Quantidade','Situação','Observação']],
+      body: oc.map(l => [br(l.inicio) + (l.fim && l.fim !== l.inicio ? ' a ' + br(l.fim) : ''), S.funcs.get(l.funcId)?.nome || '', TIPOS[l.tipo].nome,
+        l.tipo==='atraso' ? pdfHm(l.minutos) + ' h' : l.tipo==='ajuste' ? (l.marcacoes||[]).join(' ') : (diffDays(l.inicio, l.fim||l.inicio)+1) + ' dia(s)',
+        l.status==='revisar' ? 'A revisar' : 'Confirmado', (l.obs||'').replace(/[–−]/g,'-')]),
+      columnStyles: {5:{cellWidth: 80}}});
+  }
+  pdfRodapes(doc);
+  return {doc, filename: `Resumo de frequencia ${String(m).padStart(2,'0')}-${y}.pdf`};
+}
+function pdfEspelho(jsPDF, fid){
+  const [y,m] = S.ym.split('-').map(Number); const mesTxt = MESES[m-1] + ' de ' + y;
+  const lista = fid ? [S.funcs.get(fid)] : activeFuncs();
+  const doc = pdfBase(jsPDF, 'Espelho de apontamentos - ' + mesTxt);
+  lista.forEach((f, i) => {
+    if (i) doc.addPage();
+    let yy = pdfCabecalho(doc, 'Espelho de apontamentos', mesTxt);
+    doc.setFontSize(9); doc.setTextColor(24,32,44); doc.setFont('helvetica','bold'); doc.text(f.nome, 12, yy); doc.setFont('helvetica','normal');
+    doc.setFontSize(8); doc.setTextColor(90,101,119);
+    doc.text(`CPF ${fmtCpfP(f.cpf)}   ·   PIS ${f.pis||'-'}   ·   Matrícula ${f.matricula||'-'}   ·   Admissão ${br(f.admissao)}   ·   Horário ${(f.horario||'-').replace(/–/g,'-')}`, 12, yy + 4.5);
+    const idx = pontoIndex(f.id); let tT = 0, tP = 0, tS = 0, inc = 0;
+    const body = mesDias(S.ym).map(d => { const r = diaInfo(f.id, d, idx); const c = []; for (let k = 0; k < 6; k++) c.push(r.marks[k] || '');
+      if (r.trab != null) tT += r.trab; if (r.prev != null && (r.fonte || r.oc.some(l=>l.tipo==='falta'))) tP += r.prev; if (r.saldo != null) tS += r.saldo; if (r.incompleto) inc++;
+      const obs = [r.hol, r.fonte==='ajuste' ? 'Ajuste: ' + ((r.aj && r.aj.motivoAjuste) || '') : '', r.incompleto ? 'Batida faltando' : '', ocTxt(r), r.trat].filter(Boolean).join('; ');
+      return [brs(d), DSEM[r.w], ...c, r.trab != null ? pdfHm(r.trab) : '', r.prev != null && (r.fonte || r.oc.length) ? pdfHm(r.prev) : '', r.saldo != null ? pdfHm(r.saldo, true) : '', obs]; });
+    body.push([{content:'Total do mês', colSpan: 8, styles:{fontStyle:'bold'}}, {content: pdfHm(tT), styles:{fontStyle:'bold'}}, {content: pdfHm(tP), styles:{fontStyle:'bold'}}, {content: pdfHm(tS, true), styles:{fontStyle:'bold'}}, '']);
+    doc.autoTable({...TBL, startY: yy + 8, head: [['Data','Dia','Ent. 1','Saí. 1','Ent. 2','Saí. 2','Ent. 3','Saí. 3','Trab.','Prev.','Saldo','Ocorrências']], body,
+      styles: {...TBL.styles, fontSize: 7, cellPadding: 1.1},
+      columnStyles: {0:{cellWidth:11},1:{cellWidth:9},2:{halign:'center'},3:{halign:'center'},4:{halign:'center'},5:{halign:'center'},6:{halign:'center'},7:{halign:'center'},8:{halign:'right'},9:{halign:'right'},10:{halign:'right'},11:{cellWidth:58}},
+      didParseCell: h => { if (h.section === 'body' && typeof h.row.raw[0] === 'string'){ const d = S.ym + '-' + h.row.raw[0].slice(0,2); const r = diaInfo(f.id, d, idx);
+        if (r.incompleto) h.cell.styles.fillColor = [251,239,214]; else if ((r.w===0||r.w===6||r.hol) && !r.marks.length) h.cell.styles.textColor = [150,156,166];
+        if (r.fonte === 'ajuste' && h.column.index >= 2 && h.column.index <= 7) h.cell.styles.textColor = [35,64,176]; } }});
+    const st = monthStats(S.ym).porFunc.get(f.id) || {};
+    let y2 = doc.lastAutoTable.finalY + 6; const H = doc.internal.pageSize.getHeight();
+    if (y2 > H - 34){ doc.addPage(); y2 = pdfCabecalho(doc, 'Espelho de apontamentos', mesTxt) + 4; }
+    doc.setFontSize(8); doc.setTextColor(24,32,44);
+    doc.text(`Faltas: ${st.falta||0} dia(s)   ·   Atestados: ${st.atestado||0} dia(s)   ·   Atrasos: ${st.atraso||0} (${pdfHm(st.atrasoMin||0)} h)   ·   Batida faltando: ${inc} dia(s)   ·   Banco de horas até ${brs(monthEnd(S.ym))}: ${pdfHm(saldoBanco(f.id, monthEnd(S.ym)), true)} h`, 12, y2);
+    const W = doc.internal.pageSize.getWidth(); doc.setDrawColor(150,156,166);
+    doc.line(12, y2 + 18, 92, y2 + 18); doc.line(W - 92, y2 + 18, W - 12, y2 + 18);
+    doc.setFontSize(7.5); doc.setTextColor(90,101,119); doc.text('Assinatura do funcionário', 12, y2 + 22); doc.text('Assinatura do responsável', W - 92, y2 + 22);
+  });
+  pdfRodapes(doc);
+  const nome = fid ? ' ' + lista[0].nome.split(' ').slice(0,2).join(' ') : '';
+  return {doc, filename: `Espelho de apontamentos${nome} ${String(m).padStart(2,'0')}-${y}.pdf`};
+}
+async function gerarRelatorio(){
+  const d = S.drawer; if (!d || d.kind !== 'relatorio' || d.gerando) return;
+  d.gerando = true; d.msg = ''; rDrawer();
+  try {
+    const jsPDF = await getJsPDF();
+    const {doc, filename} = d.tipo === 'espelho' ? pdfEspelho(jsPDF, d.func) : pdfResumo(jsPDF);
+    d.msg = await entregarPdf(doc, filename);
+  } catch(e){ d.msg = (e && e.message && /carregar/.test(e.message)) ? 'Não foi possível carregar o gerador de PDF. Verifique a internet.' : 'Não foi possível gerar o relatório.'; console.error(e); }
+  d.gerando = false; if (S.drawer === d) rDrawer();
+}
+
+/* ---------- eventos ---------- */
+function openNovo(pre){
+  S.editId = null; S.draft = {tipo:'falta', inicio:todayIso(), fim:todayIso(), funcId:'', minutos:'', obs:'', ...pre};
+  S.drawer = null; setTab('lancamentos'); window.scrollTo({top:0});
+  setTimeout(() => document.getElementById(pre.funcId ? 'f-ini' : 'f-func')?.focus(), 0);
+}
+document.addEventListener('click', async e => {
+  const go = e.target.closest('[data-tab-go]'); if (go){ setTab(go.dataset.tabGo); return; }
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, id = b.dataset.id;
+  if (act === 'mes'){ const n = +b.dataset.n; S.ym = n ? addMonths(S.ym,n) : ymOf(todayIso()); S.selDay = null; render(); }
+  else if (act === 'dia'){ S.selDay = b.dataset.dia; render(); }
+  else if (act === 'novo'){ const d = b.dataset.dia || todayIso(); openNovo({inicio:d, fim:d}); }
+  else if (act === 'novo-func'){ openNovo({funcId:id}); }
+  else if (act === 'novo-banco'){ openNovo({funcId:id, tipo:'banco'}); }
+  else if (act === 'ajustar-dia'){ const r = diaInfo(b.dataset.func, b.dataset.dia); openNovo({funcId:b.dataset.func, tipo:'ajuste', inicio:b.dataset.dia, fim:b.dataset.dia, marcacoes: r.marks.slice(0,4), previsto: r.prev != null ? r.prev : undefined, motivoAjuste:'Esqueceu de bater o ponto'}); }
+  else if (act === 'apt-func'){ S.aptFunc = id; setTab('apontamentos'); S.drawer = null; rDrawer(); }
+  else if (act === 'relatorio'){ const fid = id || (S.tab==='apontamentos' ? (S.aptFunc||'') : ''); S.drawer = {kind:'relatorio', tipo: fid ? 'espelho' : 'resumo', func: fid}; rDrawer(); }
+  else if (act === 'gerar-pdf'){ gerarRelatorio(); }
+  else if (act === 'ajustar'){ const l = S.lans.get(id); if (l) openNovo({funcId:l.funcId, tipo:'ajuste', inicio:l.inicio, fim:l.inicio, motivoAjuste: l.tipo==='atraso' ? 'Horário de entrada corrigido' : 'Esqueceu de bater o ponto'}); }
+  else if (act === 'novo-ferias'){ const s = todayIso(); openNovo({funcId:id, tipo:'ferias', inicio:s, fim:addDays(s,29)}); }
+  else if (act === 'edit'){ S.editId = id; S.draft = null; S.drawer = null; const l = S.lans.get(id); if (l) S.ym = ymOf(l.inicio); setTab('lancamentos'); window.scrollTo({top:0}); }
+  else if (act === 'cancel-edit'){ S.editId = null; S.draft = null; render(); }
+  else if (act === 'func'){ S.drawer = {kind:'func', id}; rDrawer(); }
+  else if (act === 'func-edit'){ S.drawer = {kind:'funcform', id}; rDrawer(); }
+  else if (act === 'func-new'){ S.drawer = {kind:'funcform', id:null}; rDrawer(); }
+  else if (act === 'close'){ if (S.drawer && S.drawer.kind==='import' && S.drawer.step==='aplicando') return; S.drawer = null; rDrawer(); }
+  else if (act === 'import-go'){ applyImport(); }
+  else if (act === 'del'){ S.confirmDel = id; render(); }
+  else if (act === 'del-no'){ S.confirmDel = null; render(); }
+  else if (act === 'del-yes'){ S.confirmDel = null; const before = clean(S.lans.get(id)); if (await delLan(id)){ remember('exclusão', [{col:'lancamentos', id, before}]); toast('Lançamento excluído', true); } }
+  else if (act === 'ok'){ const before = clean(S.lans.get(id)); if (await patchLan(id,{status:'ok'})){ remember('confirmação', [{col:'lancamentos', id, before}]); toast('Confirmado', true); } }
+  else if (act === 'to-atestado'){ const before = clean(S.lans.get(id)); if (await patchLan(id,{tipo:'atestado', status:'ok', obs:'Atestado apresentado'})){ remember('conversão em atestado', [{col:'lancamentos', id, before}]); toast('Convertido em atestado', true); } }
+  else if (act === 'undo'){ undoLast(); }
+  else if (act === 'anul'){ S.confirmAnul = id; S.confirmDel = null; render(); setTimeout(() => document.getElementById('anul-motivo')?.focus(), 0); }
+  else if (act === 'anul-no'){ S.confirmAnul = null; render(); }
+  else if (act === 'anul-yes'){
+    const l = S.lans.get(id); if (!l) return; const before = clean(l);
+    const motivo = (document.getElementById('anul-motivo')?.value || '').trim();
+    S.confirmAnul = null;
+    if (await patchLan(id, {status:'anulado', statusAntes: l.status || 'ok', anuladoMotivo: motivo, anuladoEm: new Date().toISOString()})){ remember('anulação', [{col:'lancamentos', id, before}]); toast('Apontamento anulado', true); }
+  }
+  else if (act === 'reativar'){
+    const l = S.lans.get(id); if (!l) return; const before = clean(l);
+    const data = {...before, status: l.statusAntes || 'ok'}; delete data.statusAntes; delete data.anuladoMotivo; delete data.anuladoEm;
+    if (await dbSet('lancamentos', id, data)){ remember('reativação', [{col:'lancamentos', id, before}]); toast('Apontamento reativado', true); }
+  }
+  else if (act === 'ver-revisar'){ S.drawer = null; S.filt = {tipo:'', func:'', status:'revisar', busca:''}; setTab('lancamentos'); }
+  else if (act === 'ok-all'){
+    const fl = S.filt; const ids = lansArr().filter(l => l.status==='revisar' && ymOf(l.inicio)<=S.ym && ymOf(l.fim||l.inicio)>=S.ym && (!fl.tipo||l.tipo===fl.tipo) && (!fl.func||l.funcId===fl.func) && (!fl.busca || (S.funcs.get(l.funcId)?.nome||'').toLowerCase().includes(fl.busca.toLowerCase()) || (l.obs||'').toLowerCase().includes(fl.busca.toLowerCase()))).map(l=>l.id);
+    const ops = []; let n = 0; for (const i of ids){ const before = clean(S.lans.get(i)); if (await patchLan(i,{status:'ok'})){ n++; ops.push({col:'lancamentos', id:i, before}); } else break; }
+    remember('confirmação em lote', ops); toast(n+' lançamento(s) confirmado(s)', true);
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.drawer){ S.drawer = null; rDrawer(); } });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && S.undo){ e.preventDefault(); undoLast(); } });
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.filt === 'busca'){ S.filt.busca = t.value; render(); }
+  else if (t.id === 'q-fbusca'){ S.fbusca = t.value; render(); }
+  else if (t.closest && t.closest('#lanform')) updDias();
+});
+function readLanForm(){
+  const fm = document.getElementById('lanform'); if (!fm) return null;
+  const fd = new FormData(fm);
+  return {tipo: fd.get('tipo'), funcId: fd.get('funcId')||'', inicio: fd.get('inicio')||todayIso(), fim: fd.get('fim')||fd.get('inicio')||todayIso(), minutosRaw: fd.get('minutos'), sinal: fd.get('sinal')||'+', obs: fd.get('obs')||'',
+    marcacoes: ['aj-e1','aj-s1','aj-e2','aj-s2'].map(k => fd.get(k)||'').filter(Boolean), previstoRaw: fd.get('previsto'), motivoAjuste: fd.get('motivoAjuste')||''};
+}
+function ajAlvos(fid, date){ return lansArr().filter(l => l.funcId===fid && ['falta','atraso'].includes(l.tipo) && l.inicio<=date && (l.fim||l.inicio)>=date); }
+function updAjuste(){
+  const box = document.getElementById('aj-calc'); const v = readLanForm(); if (!box || !v) return;
+  const mk = v.marcacoes;
+  if (mk.length < 2 || mk.length % 2){ box.innerHTML = '<span class="muted">Informe pelo menos uma entrada e uma saída (ou os quatro horários).</span>'; return; }
+  const trab = expMin(mk), prev = parseHM(v.previstoRaw); const saldo = trab - (isFinite(prev) ? prev : 0);
+  const alvos = v.funcId ? ajAlvos(v.funcId, v.inicio).filter(l => l.id !== S.editId) : [];
+  box.innerHTML = `<span>Trabalhado <b class="num">${hm(trab)}</b></span><span>Previsto <b class="num">${isFinite(prev)?hm(prev):'–'}</b></span><span>Saldo do dia no banco <b class="num ${saldo>0?'pos':saldo<0?'neg':''}">${hm(saldo,true)}</b></span>` +
+    (alvos.length ? `<span style="flex-basis:100%">Ao salvar, deixa de contar: ${alvos.map(l => chip(l.tipo, TIPOS[l.tipo].nome+' de '+brs(l.inicio))).join(' ')}</span>` : '');
+}
+function updDias(){
+  updAjuste();
+  const h = document.getElementById('f-dias'); const v = readLanForm(); if (!h || !v) return;
+  if (v.fim < v.inicio){ h.textContent = 'A data de fim precisa ser igual ou posterior ao início.'; return; }
+  const n = diffDays(v.inicio, v.fim)+1; let u = 0; for (let d=v.inicio; d<=v.fim; d=addDays(d,1)) if (isBizDay(d)) u++;
+  h.textContent = `${n} dia(s) corrido(s), ${u} dia(s) útil(eis).` + (v.tipo==='ferias' && n<5 ? ' Pela CLT, nenhum período de férias pode ter menos de 5 dias.' : '');
+}
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.filt){ S.filt[t.dataset.filt] = t.value; render(); return; }
+  if (t.name === 'rel-tipo'){ S.drawer.tipo = t.value; rDrawer(); return; }
+  if (t.id === 'rel-func'){ S.drawer.func = t.value; return; }
+  if (t.id === 'apt-sel'){ S.aptFunc = t.value; try{localStorage.setItem('qf-apt',t.value);}catch(e){} render(); return; }
+  if (t.id === 'pdf-in'){ const f = t.files[0]; t.value = ''; if (f) startImport(f); return; }
+  if (t.name === 'tipo' && t.closest('#lanform')){
+    const v = readLanForm();
+    const cur = S.editId ? S.lans.get(S.editId) : null;
+    S.draft = {...(cur||{}), tipo:v.tipo, funcId:v.funcId, inicio:v.inicio, fim:v.fim, obs:v.obs, minutos:''};
+    render(); document.getElementById('tipo-'+v.tipo)?.focus(); updDias();
+  }
+  if (t.closest && t.closest('#lanform')) updAjuste();
+  if (t.id === 'f-ini'){ const f = document.getElementById('f-fim'); if (f && f.value < t.value) f.value = t.value; updDias(); }
+  if ((t.id === 'f-ini' || t.id === 'f-func') && !S.editId){ const pv = document.getElementById('aj-prev'); const v = readLanForm(); if (pv && v.funcId){ pv.value = hm(prevFor(v.funcId, v.inicio)); updAjuste(); } }
+});
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (e.target.id === 'lanform'){
+    const v = readLanForm();
+    if (!v.funcId){ toast('Escolha o funcionário.'); return; }
+    const data = {funcId:v.funcId, tipo:v.tipo, inicio:v.inicio, fim:['falta','atestado','ferias'].includes(v.tipo) ? v.fim : v.inicio, obs:v.obs.trim(), status:'ok', origem: 'manual', criadoEm: new Date().toISOString()};
+    if (data.fim < data.inicio){ toast('A data de fim precisa ser igual ou posterior ao início.'); return; }
+    if (['atraso','banco'].includes(v.tipo)){
+      const m = parseHM(v.minutosRaw);
+      if (!isFinite(m) || m === 0){ toast('Informe o tempo no formato h:mm, por exemplo 0:30.'); return; }
+      data.minutos = v.tipo==='banco' && v.sinal==='-' ? -Math.abs(m) : Math.abs(m);
+    } else if (v.tipo === 'ajuste'){
+      const mk = v.marcacoes; const prev = parseHM(v.previstoRaw);
+      if (mk.length < 2 || mk.length % 2){ toast('Informe os horários em pares: entrada e saída.'); return; }
+      if (!isFinite(prev) || prev < 0){ toast('Informe a jornada prevista no formato h:mm, por exemplo 8:48.'); return; }
+      const trab = expMin(mk);
+      Object.assign(data, {marcacoes: mk, trabalhado: trab, previsto: prev, minutos: trab - prev, motivoAjuste: v.motivoAjuste});
+      if (!data.obs) data.obs = v.motivoAjuste;
+    } else data.minutos = 0;
+    const cur = S.editId ? S.lans.get(S.editId) : null;
+    if (cur){ data.origem = cur.origem || 'manual'; data.criadoEm = cur.criadoEm || data.criadoEm; }
+    const before = S.editId ? clean(S.lans.get(S.editId)) : null;
+    const alvos = data.tipo === 'ajuste' ? ajAlvos(data.funcId, data.inicio).filter(l => l.id !== S.editId) : [];
+    const ok = await saveLan(S.editId, data);
+    if (ok){
+      const ops = [{col:'lancamentos', id: ok, before}];
+      for (const l of alvos){ const b = clean(l); if (await patchLan(l.id, {status:'anulado', statusAntes: l.status || 'ok', anuladoMotivo: 'Corrigido por ajuste de ponto ('+(data.marcacoes||[]).join(' ')+')', anuladoEm: new Date().toISOString()})) ops.push({col:'lancamentos', id:l.id, before:b}); }
+      remember(data.tipo==='ajuste' ? 'ajuste de ponto' : S.editId ? 'edição' : 'lançamento', ops);
+      toast(data.tipo==='ajuste' ? `Ajuste salvo${alvos.length ? '; '+alvos.length+' ocorrência(s) deixaram de contar' : ''}` : S.editId ? 'Alterações salvas' : 'Lançado', true); S.editId = null; S.draft = {...data, funcId: data.funcId, minutos:''}; render(); }
+  } else if (e.target.id === 'funcform'){
+    const fd = new FormData(e.target); const id = S.drawer.id || ('f' + Date.now().toString(36));
+    const old = S.funcs.get(id) || {};
+    const data = {...old, nome: String(fd.get('nome')).trim(), matricula: String(fd.get('matricula')).trim(), cpf: String(fd.get('cpf')||'').replace(/\D/g,''), pis: String(fd.get('pis')||'').replace(/\D/g,''), admissao: fd.get('admissao'), horario: String(fd.get('horario')).trim(), ativo: fd.get('ativo')==='1'};
+    delete data.id;
+    if (!data.nome){ toast('Informe o nome.'); return; }
+    const beforeF = S.funcs.has(id) ? clean(S.funcs.get(id)) : null;
+    if (await saveFunc(id, data)){ remember(beforeF ? 'edição do funcionário' : 'cadastro do funcionário', [{col:'funcionarios', id, before: beforeF}]); toast('Funcionário salvo', true); S.drawer = {kind:'func', id}; rDrawer(); }
+  }
+});
+
+/* ---------- atualização diária ---------- */
+let lastDay = todayIso();
+setInterval(() => {
+  const t = todayIso();
+  if (t !== lastDay){ if (S.ym === ymOf(lastDay)) S.ym = ymOf(t); if (S.selDay === lastDay) S.selDay = null; lastDay = t; render(); }
+  else renderToday();
+}, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && todayIso() !== lastDay){ const t = todayIso(); if (S.ym === ymOf(lastDay)) S.ym = ymOf(t); lastDay = t; render(); } });
+
+/* ---------- conexão ---------- */
+document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab===S.tab)));
+function goOffline(){
+  if (S.loadedF && S.loadedL) return;
+  S.offline = true; S.loadedF = S.loadedL = true;
+  $main.innerHTML = banners() + '<div class="empty">Os funcionários ficam guardados no banco de dados do app, que não respondeu. Recarregue a página para tentar de novo.</div>';
+}
+const timer = setTimeout(goOffline, 10000);
+(async () => {
+  const claude = window.claude;
+  const db = claude && await claude.use('db');
+  if (!db){ clearTimeout(timer); goOffline(); return; }
+  S.db = db;
+  try { const user = await claude.use('user'); if (user){ const c = await user.can('data.write'); if (c === false) S.canWrite = false; } } catch(e){}
+  const done = () => { if (S.loadedF && S.loadedL){ clearTimeout(timer); render(); } };
+  db.collection('funcionarios').onSnapshot(snap => {
+    S.funcs = new Map(snap.docs.map(d => [d.id, {...d.data(), id:d.id}])); S.loadedF = true; if (S.quiet) return; done();
+  }, err => { clearTimeout(timer); S.offline = true; S.loadedF = S.loadedL = true; render(); });
+  db.collection('lancamentos').onSnapshot(snap => {
+    S.lans = new Map(snap.docs.map(d => [d.id, {...d.data(), id:d.id}])); S.loadedL = true; if (S.quiet) return; done();
+  }, err => { clearTimeout(timer); S.offline = true; S.loadedF = S.loadedL = true; render(); });
+  db.collection('config').doc('meta').onSnapshot(sn => { S.meta = sn.exists ? sn.data() : null; if (S.loadedF && S.loadedL && !S.quiet) render(); }, () => {});
+})();
+renderToday();
+})();
+</script>

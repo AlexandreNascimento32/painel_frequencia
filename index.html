@@ -1,5 +1,10 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Quadro de Frequência</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -159,11 +164,14 @@ tr.anulado td{color:var(--muted)}
 .confirm{display:inline-flex;gap:4px;align-items:center}
 @media (prefers-reduced-motion:no-preference){.cal-day,.kpi{transition:border-color .15s}}
 </style>
+</head>
+<body>
 
 <header class="top">
   <div class="wrap">
     <div class="brand"><b>Quadro de Frequência</b><span>J M M da Silva Junior Impressos Gráficos · <b style="font:inherit;font-weight:600;color:var(--accent)">versão 7 (apuração até ontem)</b></span></div>
     <div class="today" id="today"></div>
+    <div class="bar" style="gap:6px"><button id="bk-save" title="Salva um arquivo com todos os dados">Fazer backup</button><label class="btn" for="bk-file" style="cursor:pointer">Restaurar backup</label><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
     <nav class="tabs" role="tablist" id="tabs">
       <button role="tab" data-tab="painel" aria-selected="true">Painel do mês</button>
       <button role="tab" data-tab="calendario" aria-selected="false">Calendário</button>
@@ -391,12 +399,14 @@ function monthBar(extra=''){
 
 function banners(){
   let h = '';
-  if (S.offline) h += `<div class="banner warn">Não foi possível conectar ao banco de dados. Você pode navegar, mas as alterações não serão salvas.</div>`;
+  if (S.local){ if (S.saveErr) h += `<div class="banner warn">O navegador não deixou salvar os dados. Faça um backup agora para não perder o que lançou.</div>`; }
+  else if (S.offline) h += `<div class="banner warn">Não foi possível conectar ao banco de dados. Você pode navegar, mas as alterações não serão salvas.</div>`;
   else if (!S.canWrite) h += `<div class="banner">Você está vendo em modo leitura. Peça acesso de edição para lançar ocorrências.</div>`;
   return h;
 }
 
 function render(){
+  if (S.local && S.loadedF && !S.quiet) persist();
   renderToday();
   if (!(S.loadedF && S.loadedL)) return;
   const fn = {painel:rPainel, calendario:rCal, lancamentos:rLanc, apontamentos:rApont, banco:rBanco, ferias:rFerias, funcionarios:rFuncs}[S.tab] || rPainel;
@@ -1204,27 +1214,36 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && to
 
 /* ---------- conexão ---------- */
 document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab===S.tab)));
-function goOffline(){
-  if (S.loadedF && S.loadedL) return;
-  S.offline = true; S.loadedF = S.loadedL = true;
-  $main.innerHTML = banners() + '<div class="empty">Os funcionários ficam guardados no banco de dados do app, que não respondeu. Recarregue a página para tentar de novo.</div>';
-}
-const timer = setTimeout(goOffline, 10000);
-(async () => {
-  const claude = window.claude;
-  const db = claude && await claude.use('db');
-  if (!db){ clearTimeout(timer); goOffline(); return; }
-  S.db = db;
-  try { const user = await claude.use('user'); if (user){ const c = await user.can('data.write'); if (c === false) S.canWrite = false; } } catch(e){}
-  const done = () => { if (S.loadedF && S.loadedL){ clearTimeout(timer); render(); } };
-  db.collection('funcionarios').onSnapshot(snap => {
-    S.funcs = new Map(snap.docs.map(d => [d.id, {...d.data(), id:d.id}])); S.loadedF = true; if (S.quiet) return; done();
-  }, err => { clearTimeout(timer); S.offline = true; S.loadedF = S.loadedL = true; render(); });
-  db.collection('lancamentos').onSnapshot(snap => {
-    S.lans = new Map(snap.docs.map(d => [d.id, {...d.data(), id:d.id}])); S.loadedL = true; if (S.quiet) return; done();
-  }, err => { clearTimeout(timer); S.offline = true; S.loadedF = S.loadedL = true; render(); });
-  db.collection('config').doc('meta').onSnapshot(sn => { S.meta = sn.exists ? sn.data() : null; if (S.loadedF && S.loadedL && !S.quiet) render(); }, () => {});
-})();
+
+const KEY = 'quadro-frequencia-dados';
+const SEED = {"funcs": {}, "lans": {}, "meta": null, "versao": "github-1"};
+function strip(m){ return Object.fromEntries([...m].map(([k,v]) => { const o = {...v}; delete o.id; return [k,o]; })); }
+function persist(){ try { localStorage.setItem(KEY, JSON.stringify({funcs:strip(S.funcs), lans:strip(S.lans), meta:S.meta||null, versao:SEED.versao, salvoEm:new Date().toISOString()})); S.saveErr = false; } catch(e){ S.saveErr = true; } }
+function loadData(d){ S.funcs = new Map(Object.entries(d.funcs||{}).map(([k,v]) => [k,{...v,id:k}])); S.lans = new Map(Object.entries(d.lans||{}).map(([k,v]) => [k,{...v,id:k}])); S.meta = d.meta || null; }
+S.offline = true; S.local = true;
+let stored = null; try { stored = JSON.parse(localStorage.getItem(KEY)||'null'); } catch(e){}
+// dados de uma versão antiga deste arquivo são trocados pelos dados atualizados que vêm nele
+// versões antigas do arquivo: mantém os lançamentos do usuário e completa com os dados novos
+loadData(stored || SEED); S.loadedF = S.loadedL = true;
+// completa dados de versões anteriores (jornada prevista por dia)
+if (stored) for (const [k,v] of Object.entries(SEED.lans)) { const cur = S.lans.get(k); if (cur && v.origem==='ponto' && v.tipo==='banco' && (!cur.batidas || JSON.stringify(cur.dias)!==JSON.stringify(v.dias))) S.lans.set(k, {...cur, prev: v.prev, dias: v.dias, minutos: v.minutos, batidas: v.batidas, tratamentos: v.tratamentos}); else if (!cur) S.lans.set(k, {...v, id:k}); }
+if (!stored) persist();
+document.getElementById('bk-save').addEventListener('click', () => {
+  persist();
+  const blob = new Blob([localStorage.getItem(KEY)||'{}'], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'backup-frequencia-'+todayIso()+'.json'; document.body.appendChild(a); a.click(); a.remove();
+  toast('Backup salvo na pasta Downloads');
+});
+document.getElementById('bk-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!d.funcs || !d.lans) throw 0; loadData(d); persist(); render(); toast('Backup restaurado'); }
+  catch(err){ toast('Arquivo de backup inválido.'); }
+  e.target.value = '';
+});
+render();
 renderToday();
 })();
 </script>
+
+</body>
+</html>
