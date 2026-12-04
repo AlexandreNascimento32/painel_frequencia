@@ -1,0 +1,4 @@
+# versão offline contém dados dos funcionários (CPF/PIS) — não publicar
+download/
+__pycache__/
+*.pdf
