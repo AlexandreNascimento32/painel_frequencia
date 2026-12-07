@@ -1236,7 +1236,10 @@ document.getElementById('bk-save').addEventListener('click', () => {
 });
 document.getElementById('bk-file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { const d = JSON.parse(await f.text()); if (!d.funcs || !d.lans) throw 0; loadData(d); persist(); render(); toast('Backup restaurado'); }
+  try { const d = JSON.parse(await f.text()); if (!d.funcs || !d.lans) throw 0;
+    const nf = Object.keys(d.funcs).length, nl = Object.keys(d.lans).length;
+    if (!nf) { toast('Este arquivo está vazio (sem funcionários). Escolha o arquivo dados-frequencia enviado pelo Claude.'); e.target.value=''; return; }
+    loadData(d); persist(); render(); toast('Backup restaurado: '+nf+' funcionários e '+nl+' lançamentos'); }
   catch(err){ toast('Arquivo de backup inválido.'); }
   e.target.value = '';
 });
