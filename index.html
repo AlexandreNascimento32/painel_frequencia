@@ -1228,6 +1228,51 @@ loadData(stored || SEED); S.loadedF = S.loadedL = true;
 // completa dados de versões anteriores (jornada prevista por dia)
 if (stored) for (const [k,v] of Object.entries(SEED.lans)) { const cur = S.lans.get(k); if (cur && v.origem==='ponto' && v.tipo==='banco' && (!cur.batidas || JSON.stringify(cur.dias)!==JSON.stringify(v.dias))) S.lans.set(k, {...cur, prev: v.prev, dias: v.dias, minutos: v.minutos, batidas: v.batidas, tratamentos: v.tratamentos}); else if (!cur) S.lans.set(k, {...v, id:k}); }
 if (!stored) persist();
+/* ---------- dados atualizados do GitHub (arquivo trancado com senha) ---------- */
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function abrirEnc(enc, senha){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:b64(enc.salt), iterations:enc.iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(enc.iv)}, key, b64(enc.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+function pedirSenha(erro){
+  return new Promise(res => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+    d.innerHTML = `<form style="background:var(--surface,#fff);color:var(--ink,#111);border-radius:12px;padding:20px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3);font:inherit">
+      <h3 style="margin:0 0 8px">Senha dos dados</h3>
+      <p style="margin:0 0 12px;font-size:14px">Digite a senha para carregar os dados atualizados. Ela fica guardada neste aparelho.</p>
+      ${erro ? '<p style="margin:0 0 10px;color:var(--neg,#c0392b);font-size:14px">Senha incorreta. Tente de novo.</p>' : ''}
+      <input type="password" name="s" autocomplete="current-password" required style="width:100%;box-sizing:border-box;padding:10px;font-size:16px;margin-bottom:12px">
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-x>Agora não</button><button type="submit">Abrir</button></div></form>`;
+    document.body.appendChild(d);
+    const f = d.querySelector('form'); f.s.focus();
+    f.onsubmit = ev => { ev.preventDefault(); const v = f.s.value.trim(); d.remove(); res(v); };
+    d.querySelector('[data-x]').onclick = () => { d.remove(); res(null); };
+  });
+}
+async function sincronizarGithub(){
+  let enc; try { const r = await fetch('dados.enc?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return; enc = await r.json(); } catch(e){ return; }
+  let aplicado = ''; try { aplicado = localStorage.getItem('qf-remoto') || ''; } catch(e){}
+  if (aplicado === enc.salvoEm && S.funcs.size) return;
+  let senha = ''; try { senha = localStorage.getItem('qf-senha') || ''; } catch(e){}
+  let erro = false;
+  for (let i = 0; i < 5; i++){
+    if (!senha){ senha = await pedirSenha(erro); if (!senha) return; }
+    try {
+      const d = await abrirEnc(enc, senha);
+      loadData(d); persist();
+      try { localStorage.setItem('qf-senha', senha); localStorage.setItem('qf-remoto', enc.salvoEm); } catch(e){}
+      render();
+      const a = (d.meta && d.meta.apuradoAte) || '';
+      toast('Dados atualizados' + (a ? ' até ' + a.slice(8,10) + '/' + a.slice(5,7) : ''));
+      return;
+    } catch(e){ senha = ''; erro = true; try { localStorage.removeItem('qf-senha'); } catch(_){} }
+  }
+}
+sincronizarGithub();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sincronizarGithub(); });
 document.getElementById('bk-save').addEventListener('click', () => {
   persist();
   const blob = new Blob([localStorage.getItem(KEY)||'{}'], {type:'application/json'});
